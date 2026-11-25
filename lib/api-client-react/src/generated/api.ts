@@ -27,6 +27,8 @@ import type {
 import type {
   ComplexionImageInput,
   ComplexionSuggestion,
+  FaceShapeImageInput,
+  FaceShapeSuggestion,
   HealthStatus,
   OutfitClassification,
   OutfitImageInput
@@ -58,6 +60,94 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getAnalyzeFaceShapeUrl = () => {
+
+
+
+
+  return `/api/openai/face-shape/analyze`
+}
+
+/**
+ * @summary Suggest a face shape from a temporary front-facing selfie
+ */
+export const analyzeFaceShape = async (faceShapeImageInput: FaceShapeImageInput, options?: Parameters<typeof customFetch>[1]): Promise<FaceShapeSuggestion> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FaceShapeSuggestion>(getAnalyzeFaceShapeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(faceShapeImageInput)
+  }
+);}
+
+
+
+
+
+export const getAnalyzeFaceShapeMutationKey = () => ['analyzeFaceShape'] as const;
+
+export const getAnalyzeFaceShapeMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeFaceShape>>, TError,AnalyzeFaceShapeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeFaceShape>>, TError,AnalyzeFaceShapeMutationVariables, TContext> => {
+
+const mutationKey = getAnalyzeFaceShapeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeFaceShape>>, AnalyzeFaceShapeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeFaceShape(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeFaceShapeMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeFaceShape>>>
+    export type AnalyzeFaceShapeMutationBody = BodyType<FaceShapeImageInput>
+    export type AnalyzeFaceShapeMutationError = ErrorType<void>
+    export type AnalyzeFaceShapeMutationVariables = {data: BodyType<FaceShapeImageInput>}
+
+    /**
+ * @summary Suggest a face shape from a temporary front-facing selfie
+ */
+export const useAnalyzeFaceShape = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeFaceShape>>, TError,AnalyzeFaceShapeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeFaceShape>>,
+        TError,
+        AnalyzeFaceShapeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnalyzeFaceShapeMutationOptions(options), queryClient);
+    }
 
 export const getAnalyzeComplexionUrl = () => {
 

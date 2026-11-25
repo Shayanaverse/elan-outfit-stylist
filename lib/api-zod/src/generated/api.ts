@@ -9,6 +9,27 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Suggest a face shape from a temporary front-facing selfie
+ */
+export const analyzeFaceShapeBodyImageMax = 4200000;
+
+
+
+export const AnalyzeFaceShapeBody = zod.object({
+  "image": zod.string().max(analyzeFaceShapeBodyImageMax).describe('Temporary JPEG data URL, used only for this request')
+})
+
+export const analyzeFaceShapeResponseReasonMax = 180;
+
+
+
+export const AnalyzeFaceShapeResponse = zod.object({
+  "shape": zod.enum(['Oval', 'Round', 'Square', 'Heart', 'Long']),
+  "reason": zod.string().min(1).max(analyzeFaceShapeResponseReasonMax)
+})
+
+
+/**
  * @summary Suggest a visible skin tone and undertone from a temporary selfie
  */
 export const analyzeComplexionBodyImageMax = 4200000;

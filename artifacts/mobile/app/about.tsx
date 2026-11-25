@@ -7,6 +7,9 @@ import { Button, FadeIn, GoldRule, Header, Kicker, Press, tap, useInsets } from 
 import { Profile, useStyle } from '@/context/StyleContext';
 import { MeasurementsHelper } from '@/components/MeasurementsHelper';
 import { ComplexionHelper } from '@/components/ComplexionHelper';
+import { FaceShapeHelper } from '@/components/FaceShapeHelper';
+import { NecklineGuide } from '@/components/NecklineGuide';
+import { FACE_SHAPES } from '@/constants/face-shapes';
 
 const UNSURE = "I'm not sure";
 const Q: { key: keyof Profile; num: string; title: string; note: string; options: string[] }[] = [
@@ -16,6 +19,8 @@ const Q: { key: keyof Profile; num: string; title: string; note: string; options
     options: ['Under 25', '25 – 34', '35 – 44', '45 – 54', '55 – 64', '65+', UNSURE] },
   { key: 'skinTone', num: 'III', title: 'Your complexion', note: 'For colour that flatters, not fights.',
     options: ['Fair', 'Light', 'Medium', 'Olive', 'Tan', 'Deep', UNSURE] },
+  { key: 'faceShape', num: 'IV', title: 'Face shape', note: 'Find necklines that frame you beautifully.',
+    options: [...FACE_SHAPES, UNSURE] },
 ];
 const SWATCH: Record<string, string> = { Fair: '#F3DCCB', Light: '#E8C4A6', Medium: '#CFA07C', Olive: '#B48E64', Tan: '#9A6B47', Deep: '#5E3B27' };
 
@@ -27,6 +32,7 @@ export default function About() {
   const [p, setP] = useState<Profile>(profile);
   const [measurementsOpen, setMeasurementsOpen] = useState(false);
   const [complexionOpen, setComplexionOpen] = useState(false);
+  const [faceShapeOpen, setFaceShapeOpen] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
@@ -35,7 +41,7 @@ export default function About() {
         <FadeIn>
           <Kicker>About you</Kicker>
           <Text style={[styles.h1, { color: c.primary }]}>A little about{'\n'}<Text style={{ fontFamily: fonts.serifItalic }}>you</Text>.</Text>
-          <Text style={[styles.lede, { color: c.mutedForeground }]}>Three gentle questions. Nothing is required, and you can change your answers any time.</Text>
+          <Text style={[styles.lede, { color: c.mutedForeground }]}>Four gentle questions. Nothing is required, and you can change your answers any time.</Text>
         </FadeIn>
         {Q.map((q, qi) => (
           <FadeIn key={q.key} delay={150 + qi * 120} style={{ marginTop: 40 }}>
@@ -56,6 +62,8 @@ export default function About() {
                         setMeasurementsOpen(true);
                       } else if (q.key === 'skinTone' && o === UNSURE) {
                         setComplexionOpen(true);
+                      } else if (q.key === 'faceShape' && o === UNSURE) {
+                        setFaceShapeOpen(true);
                       } else {
                         setP({ ...p, [q.key]: sel ? null : o, ...(q.key === 'skinTone' ? { undertone: undefined } : {}) });
                       }
@@ -67,7 +75,8 @@ export default function About() {
                 );
               })}
             </View>
-            {q.key === 'skinTone' ? <Text style={[styles.note, { color: c.mutedForeground, marginTop: 12, marginBottom: 0 }]}>
+            {q.key === 'faceShape' && p.faceShape ? <NecklineGuide shape={p.faceShape} /> : null}
+            {q.key === 'skinTone' || q.key === 'faceShape' ? <Text style={[styles.note, { color: c.mutedForeground, marginTop: 12, marginBottom: 0 }]}>
               The selfie helper never saves your photo; temporary copies are deleted after analysis.
             </Text> : null}
           </FadeIn>
@@ -81,6 +90,8 @@ export default function About() {
         onAccept={(shape) => setP((previous) => ({ ...previous, bodyType: shape }))} /> : null}
       {complexionOpen ? <ComplexionHelper onClose={() => setComplexionOpen(false)}
         onAccept={(result) => setP((previous) => ({ ...previous, skinTone: result.tone, undertone: result.undertone }))} /> : null}
+      {faceShapeOpen ? <FaceShapeHelper onClose={() => setFaceShapeOpen(false)}
+        onAccept={(result) => setP((previous) => ({ ...previous, faceShape: result.shape }))} /> : null}
     </View>
   );
 }

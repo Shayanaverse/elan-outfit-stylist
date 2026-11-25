@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useClassifyOutfit } from '@workspace/api-client-react';
 import { outfitImageDataUrl } from '@/lib/photos';
+import type { FaceShape } from '@/constants/face-shapes';
 
 export type Occasion = 'traditional' | 'casual' | 'classy' | 'party';
 export const OCCASIONS: Occasion[] = ['traditional', 'casual', 'classy', 'party'];
@@ -11,6 +12,7 @@ export interface Profile {
   ageRange: string | null;
   skinTone: string | null;
   undertone?: 'warm' | 'cool' | 'neutral';
+  faceShape?: FaceShape | null;
 }
 export interface Outfit {
   id: string;

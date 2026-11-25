@@ -5,6 +5,34 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface FaceShapeImageInput {
+  /**
+     * Temporary JPEG data URL, used only for this request
+     * @maxLength 4200000
+     */
+  image: string;
+}
+
+export type FaceShapeSuggestionShape = typeof FaceShapeSuggestionShape[keyof typeof FaceShapeSuggestionShape];
+
+
+export const FaceShapeSuggestionShape = {
+  Oval: 'Oval',
+  Round: 'Round',
+  Square: 'Square',
+  Heart: 'Heart',
+  Long: 'Long',
+} as const;
+
+export interface FaceShapeSuggestion {
+  shape: FaceShapeSuggestionShape;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  reason: string;
+}
+
 export interface ComplexionImageInput {
   /**
      * Temporary JPEG data URL, used only for this request

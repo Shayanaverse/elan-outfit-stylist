@@ -31,7 +31,18 @@ export function clearTemporarySelfies(): void {
 
 /** No wardrobe storage, AsyncStorage, image preview/cache, or React Query mutation cache. */
 export async function suggestComplexion(signal: AbortSignal): Promise<ComplexionSuggestion | null> {
+  return withTemporarySelfie(signal, (image, requestSignal) =>
+    analyzeComplexion({ image }, { signal: requestSignal, cache: 'no-store' }));
+}
+
+/** Shared single-photo lifecycle; cleanup finishes before a suggestion reaches the UI. */
+export async function withTemporarySelfie<T>(
+  signal: AbortSignal,
+  analyze: (image: string, signal: AbortSignal) => Promise<T>,
+): Promise<T | null> {
   let image = '';
+  // A cancelled helper must never remove a newer helper's in-flight photo.
+  const requestUris = new Set<string>();
   clearTemporarySelfies();
   try {
     if (Platform.OS !== 'web') {
@@ -44,21 +55,22 @@ export async function suggestComplexion(signal: AbortSignal): Promise<Complexion
     });
     if (selection.canceled || !selection.assets?.[0]) return null;
     const uri = selection.assets[0].uri;
-    temporaryUris.add(uri);
+    requestUris.add(uri);
     if (signal.aborted) return null;
     const prepared = await manipulateAsync(uri, [{ resize: { width: 768 } }], {
       format: SaveFormat.JPEG, compress: 0.8, base64: true,
     });
-    temporaryUris.add(prepared.uri);
+    requestUris.add(prepared.uri);
     if (signal.aborted) return null;
     if (!prepared.base64) throw new Error('The selfie could not be prepared. Please try another.');
     image = 'data:image/jpeg;base64,' + prepared.base64;
     // The re-encoded JPEG has no source EXIF; only transient bytes are sent.
     // Use the generated request directly so photo bytes never enter a query cache.
-    const result = await analyzeComplexion({ image }, { signal, cache: 'no-store' });
+    const result = await analyze(image, signal);
     return result;
   } finally {
     image = '';
+    for (const uri of requestUris) temporaryUris.add(uri);
     clearTemporarySelfies();
   }
 }

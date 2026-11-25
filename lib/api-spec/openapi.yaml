@@ -11,6 +11,32 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /openai/face-shape/analyze:
+    post:
+      operationId: analyzeFaceShape
+      summary: Suggest a face shape from a temporary front-facing selfie
+      tags: [face-shape]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FaceShapeImageInput"
+      responses:
+        "200":
+          description: Approximate face-shape styling suggestion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FaceShapeSuggestion"
+        "400":
+          description: Invalid image
+        "422":
+          description: One clear front-facing face with an unobstructed outline is required
+        "429":
+          description: Too many requests
+        "502":
+          description: Analysis unavailable
   /openai/complexion/analyze:
     post:
       operationId: analyzeComplexion
@@ -78,6 +104,25 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    FaceShapeImageInput:
+      type: object
+      required: [image]
+      properties:
+        image:
+          type: string
+          maxLength: 4200000
+          description: Temporary JPEG data URL, used only for this request
+    FaceShapeSuggestion:
+      type: object
+      required: [shape, reason]
+      properties:
+        shape:
+          type: string
+          enum: [Oval, Round, Square, Heart, Long]
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 180
     ComplexionImageInput:
       type: object
       required: [image]
