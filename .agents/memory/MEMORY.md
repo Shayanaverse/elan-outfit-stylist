@@ -2,3 +2,4 @@
 - [Silhouette measurements](silhouette-principle.md) — Shoulder loops are normally larger than hips; never let shoulders override bust/waist/hip shape rules.
 - [Launch backgrounds](launch-backgrounds.md) — Align pre-JavaScript launch surfaces; Expo SDK 58 custom HTML must forward server document nodes.
 - [Selfie privacy](selfie-privacy.md) — Complexion selfies are analysis-only; delete temporary copies and never save them to the wardrobe or profile.
+- [Live API generation](live-generation.md) — Keep imported client modules available during regeneration to avoid breaking Metro’s live module graph.

@@ -27,7 +27,9 @@ export default defineConfig({
       client: "react-query",
       mode: "split",
       baseUrl: "/api",
-      clean: true,
+      // Metro imports these files directly. Deleting the live output folder
+      // during generation breaks the preview and its Fast Refresh module graph.
+      clean: false,
       prettier: true,
       override: {
         query: {
