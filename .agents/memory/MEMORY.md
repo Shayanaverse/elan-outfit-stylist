@@ -3,3 +3,4 @@
 - [Launch backgrounds](launch-backgrounds.md) — Align pre-JavaScript launch surfaces; Expo SDK 58 custom HTML must forward server document nodes.
 - [Selfie privacy](selfie-privacy.md) — Complexion selfies are analysis-only; delete temporary copies and never save them to the wardrobe or profile.
 - [Live API generation](live-generation.md) — Keep imported client modules available during regeneration to avoid breaking Metro’s live module graph.
+- [Preview service health](preview-service-health.md) — A stale listener can answer requests while duplicate managed servers fail; verify workflow readiness, not only HTTP.
