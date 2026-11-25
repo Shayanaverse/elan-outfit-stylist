@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useColors } from '@/hooks/useColors';
 import { fonts } from '@/constants/colors';
-import { Button, FadeIn, GoldRule, Kicker, Press, useInsets } from '@/components/ui';
+import { Button, FadeIn, GoldRule, Kicker, Press, ThemeToggle, useInsets } from '@/components/ui';
 import { useStyle } from '@/context/StyleContext';
 
 export default function Welcome() {
@@ -16,10 +16,11 @@ export default function Welcome() {
   return (
     <View style={[styles.root, { backgroundColor: c.background }]}>
       <Image source={require('../assets/images/editorial-hero.jpg')} style={StyleSheet.absoluteFill} contentFit="cover" transition={600} />
-      <LinearGradient colors={['rgba(248,243,234,0)', 'rgba(248,243,234,0.15)', c.background]} locations={[0.3, 0.55, 0.82]} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[c.heroClear, c.heroVeil, c.background]} locations={[0.3, 0.55, 0.82]} style={StyleSheet.absoluteFill} />
       <View style={[styles.top, { paddingTop: top + 12 }]}>
-        <FadeIn><Text style={[styles.issue, { color: c.background }]}>NO. 01  —  YOUR EDIT</Text></FadeIn>
+        <FadeIn><Text style={[styles.issue, { color: c.onPhoto }]}>NO. 01  —  YOUR EDIT</Text></FadeIn>
       </View>
+      <ThemeToggle style={{ position: 'absolute', right: 20, top: top - 4 }} />
       <View style={[styles.bottom, { paddingBottom: bottom + 24 }]}>
         <FadeIn delay={150}><Kicker>A personal styling companion</Kicker></FadeIn>
         <FadeIn delay={300}><Text style={[styles.title, { color: c.primary }]}>Élan</Text></FadeIn>

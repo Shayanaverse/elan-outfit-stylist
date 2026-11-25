@@ -6,6 +6,26 @@ import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { fonts } from '@/constants/colors';
+import { useTheme } from '@/context/ThemeContext';
+
+export function ThemeToggle({ style }: { style?: StyleProp<ViewStyle> }) {
+  const c = useColors();
+  const { theme, ready, toggleTheme } = useTheme();
+  const dark = theme === 'dark';
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      accessibilityState={{ checked: dark, disabled: !ready }}
+      testID="theme-toggle"
+      disabled={!ready}
+      onPress={() => { tap('select'); toggleTheme(); }}
+      style={({ pressed }) => [{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 }, style]}
+    >
+      <Feather name={dark ? 'sun' : 'moon'} size={19} color={c.accent} />
+    </Pressable>
+  );
+}
 
 export function tap(kind: 'light' | 'select' = 'light') {
   if (Platform.OS === 'web') return;
@@ -57,7 +77,7 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, te
     <Press label={title} onPress={onPress} disabled={disabled} testID={testID}
       style={[styles.btn, primary ? { backgroundColor: c.primary } : { borderWidth: 1, borderColor: c.primary }]}>
       <Text style={[styles.btnText, { color: primary ? c.primaryForeground : c.primary }]}>{title}</Text>
-      {icon ? <Feather name={icon} size={16} color={primary ? c.accent : c.primary} /> : null}
+      {icon ? <Feather name={icon} size={16} color={primary ? c.actionIcon : c.primary} /> : null}
     </Press>
   );
 }
@@ -88,6 +108,7 @@ export function Header({ step, title, back = true }: { step?: string; title?: st
       <View style={[styles.backBtn, { alignItems: 'flex-end' }]}>
         {step ? <Text style={[styles.step, { color: c.mutedForeground }]}>{step}</Text> : null}
       </View>
+      <ThemeToggle style={{ position: 'absolute', right: 86, top: top + 4 }} />
       {title ? null : null}
     </View>
   );

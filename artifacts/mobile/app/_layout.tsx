@@ -16,20 +16,28 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { StyleProvider } from '@/context/StyleContext';
 import colors from '@/constants/colors';
+import { ThemeProvider, useTheme } from '@/context/ThemeContext';
+import { useColors } from '@/hooks/useColors';
 
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  const c = useColors();
+  const { theme, ready } = useTheme();
+  if (!ready) return <View style={{ flex: 1, backgroundColor: c.background }} />;
   return (
-    <Stack screenOptions={{ headerShown: false, animation: 'fade_from_bottom', contentStyle: { backgroundColor: colors.light.background } }}>
+    <>
+    <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+    <Stack screenOptions={{ headerShown: false, animation: 'fade_from_bottom', contentStyle: { backgroundColor: c.background } }}>
       <Stack.Screen name="index" options={{ animation: 'fade' }} />
       <Stack.Screen name="about" />
       <Stack.Screen name="wardrobe" />
       <Stack.Screen name="occasion" />
       <Stack.Screen name="suggestions" />
     </Stack>
+    </>
   );
 }
 
@@ -55,18 +63,19 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
+      <ThemeProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
               <StyleProvider>
-                <StatusBar style="dark" />
                 <RootLayoutNav />
               </StyleProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>
       </ErrorBoundary>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

@@ -40,12 +40,12 @@ export default function OccasionScreen() {
                 <LinearGradient colors={['transparent', 'rgba(18,30,24,0.78)']} style={StyleSheet.absoluteFill} />
                 <View style={styles.cardTop}>
                   <Text style={[styles.idx, { color: c.accent }]}>{'0' + (i + 1)}</Text>
-                  {occasion === k.id ? <Text style={[styles.last, { color: c.background }]}>LAST CHOSEN</Text> : null}
+                  {occasion === k.id ? <Text style={[styles.last, { color: c.onPhoto }]}>LAST CHOSEN</Text> : null}
                 </View>
                 <View style={styles.cardBody}>
-                  <Text style={[styles.cardT, { color: c.background }]}>{k.title}</Text>
+                  <Text style={[styles.cardT, { color: c.onPhoto }]}>{k.title}</Text>
                   <View style={styles.row}>
-                    <Text style={[styles.line, { color: c.background }]}>{k.line}</Text>
+                    <Text style={[styles.line, { color: c.onPhoto }]}>{k.line}</Text>
                     <View style={styles.row}>
                       <Text style={[styles.count, { color: c.accent }]}>{n === 0 ? 'No looks yet' : n + (n === 1 ? ' look' : ' looks')}</Text>
                       <Feather name="arrow-up-right" size={16} color={c.accent} />
