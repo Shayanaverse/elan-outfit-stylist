@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { ActivityIndicator, Platform, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { StyleProvider } from '@/context/StyleContext';
 import colors from '@/constants/colors';
+import { OpeningSplash } from '@/components/OpeningSplash';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { useColors } from '@/hooks/useColors';
 import { setBaseUrl } from '@workspace/api-client-react';
@@ -26,13 +27,13 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
-function RootLayoutNav() {
+function RootLayoutNav({ opening }: { opening: boolean }) {
   const c = useColors();
   const { theme, ready } = useTheme();
   if (!ready) return <View style={{ flex: 1, backgroundColor: c.background }} />;
   return (
     <>
-    <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+    <StatusBar hidden={opening} style={theme === 'dark' ? 'light' : 'dark'} />
     <Stack screenOptions={{ headerShown: false, animation: 'fade_from_bottom', contentStyle: { backgroundColor: c.background } }}>
       <Stack.Screen name="index" options={{ animation: 'fade' }} />
       <Stack.Screen name="about" />
@@ -45,40 +46,38 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
+  const [splashImageReady, setSplashImageReady] = useState(false);
+  const [splashFinished, setSplashFinished] = useState(false);
+  const onSplashImageReady = useCallback(() => setSplashImageReady(true), []);
+  const onSplashComplete = useCallback(() => setSplashFinished(true), []);
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
     CormorantGaramond_400Regular_Italic, CormorantGaramond_500Medium, CormorantGaramond_600SemiBold,
   });
 
   useEffect(() => {
-    if (fontsLoaded || fontError) SplashScreen.hideAsync();
-  }, [fontsLoaded, fontError]);
-
-  if (!fontsLoaded && !fontError) {
-    if (Platform.OS !== 'web') return null;
-    return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18, backgroundColor: colors.light.background }}>
-        <Text style={{ fontFamily: 'serif', fontSize: 40, color: colors.light.primary }}>Élan</Text>
-        <ActivityIndicator color={colors.light.primary} />
-      </View>
-    );
-  }
+    if ((fontsLoaded || fontError) && splashImageReady) SplashScreen.hideAsync();
+  }, [fontsLoaded, fontError, splashImageReady]);
 
   return (
-    <SafeAreaProvider>
+    <View style={{ flex: 1, backgroundColor: colors.dark.background }}>
+    {(fontsLoaded || fontError) ? <SafeAreaProvider>
       <ThemeProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
               <StyleProvider>
-                <RootLayoutNav />
+                <RootLayoutNav opening={!splashFinished} />
               </StyleProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>
       </ErrorBoundary>
       </ThemeProvider>
-    </SafeAreaProvider>
+    </SafeAreaProvider> : null}
+    {!splashFinished ? <OpeningSplash ready={!!(fontsLoaded || fontError)}
+      onImageReady={onSplashImageReady} onComplete={onSplashComplete} /> : null}
+    </View>
   );
 }

@@ -14,3 +14,9 @@ Dark mode must retain the same layout, fonts, and other behavior, using very dee
 **Why:** The user explicitly requested a remembered sun/moon theme choice on every screen without other design changes.
 
 **How to apply:** Keep both palettes equally supported; theme changes must not change spacing, typography, photos, or navigation.
+
+“Do not change anything else in the app.”
+
+**Why:** The user repeatedly limited Élan changes to the specific requested behaviors.
+
+**How to apply:** Keep edits confined to the requested features and fixes; preserve unrelated screens, design, and behavior.

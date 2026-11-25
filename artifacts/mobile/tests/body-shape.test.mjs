@@ -36,7 +36,32 @@ test('accepts decimal commas and whitespace, and converts inches accurately', ()
   assert.equal(parseMeasurement('90.5', 'cm'), 90.5);
 });
 
-test('shoulder circumference affects the suggested shape', () => {
-  assert.equal(closestBodyShape({ bust: 90, waist: 70, hips: 96, shoulders: 94 }).shape, 'Hourglass');
-  assert.equal(closestBodyShape({ bust: 90, waist: 70, hips: 96, shoulders: 110 }).shape, 'Inverted triangle');
+test('shoulder circumference never overrides bust, waist and hip rules', () => {
+  for (const [shape, m] of examples) {
+    for (const shoulders of [50, 100, 130, 200, 400]) {
+      assert.equal(closestBodyShape({ ...m, shoulders }).shape, shape);
+    }
+  }
+  assert.equal(closestBodyShape({ bust: 90, waist: 70, hips: 96, shoulders: 140 }).shape, 'Pear');
+  assert.equal(closestBodyShape({ bust: 100, waist: 85, hips: 100, shoulders: 140 }).shape, 'Square');
+  assert.equal(closestBodyShape({ bust: 100, waist: 92, hips: 100, shoulders: 140 }).shape, 'Apple');
+});
+
+test('includes a 20% smaller waist and an exact 5% bust/hip difference in hourglass', () => {
+  assert.equal(closestBodyShape({ bust: 100, waist: 80, hips: 105, shoulders: 130 }).shape, 'Hourglass');
+  assert.equal(closestBodyShape({ bust: 105, waist: 80, hips: 100, shoulders: 130 }).shape, 'Hourglass');
+  assert.equal(closestBodyShape({ bust: 100, waist: 80.01, hips: 100, shoulders: 130 }).shape, 'Square');
+});
+
+test('pear and inverted triangle require a greater than 5% bust/hip difference', () => {
+  assert.equal(closestBodyShape({ bust: 100, waist: 83, hips: 105, shoulders: 130 }).shape, 'Square');
+  assert.equal(closestBodyShape({ bust: 100, waist: 83, hips: 105.01, shoulders: 130 }).shape, 'Pear');
+  assert.equal(closestBodyShape({ bust: 105, waist: 83, hips: 100, shoulders: 130 }).shape, 'Square');
+  assert.equal(closestBodyShape({ bust: 105.01, waist: 83, hips: 100, shoulders: 130 }).shape, 'Inverted triangle');
+});
+
+test('a waist close to or larger than bust and hips takes precedence over a bust/hip difference', () => {
+  assert.equal(closestBodyShape({ bust: 100, waist: 101, hips: 110, shoulders: 140 }).shape, 'Apple');
+  assert.equal(closestBodyShape({ bust: 110, waist: 101, hips: 100, shoulders: 140 }).shape, 'Apple');
+  assert.equal(closestBodyShape({ bust: 100, waist: 110, hips: 100, shoulders: 140 }).shape, 'Apple');
 });

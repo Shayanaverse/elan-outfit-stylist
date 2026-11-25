@@ -18,23 +18,24 @@ export function validMeasurement(value: number): boolean {
   return Number.isFinite(value) && value >= 20 && value <= 400;
 }
 
-/** Approximate styling categories based on four circumferences, all in cm. */
+/** Bust/waist/hip styling rules, in cm. Shoulder loops must not override them. */
 export function closestBodyShape(m: Measurements): ShapeResult {
   if (!(['bust', 'waist', 'hips', 'shoulders'] as const).every((key) => validMeasurement(m[key]))) throw new Error('Enter valid measurements first.');
-  const upper = Math.max(m.bust, m.shoulders);
-  const largest = Math.max(upper, m.hips);
-  // Compare circumferences, not shoulder width, so the ratios are meaningful.
-  if (m.waist / largest >= 0.9) {
-    return { shape: 'Apple', title: 'Apple', reason: 'Your waist measures similarly to or fuller than your upper body and hips.' };
+  const epsilon = 1e-9;
+  const balanced = m.bust <= m.hips * 1.05 + epsilon && m.hips <= m.bust * 1.05 + epsilon;
+  if (balanced && m.waist <= m.bust * 0.8 + epsilon && m.waist <= m.hips * 0.8 + epsilon) {
+    return { shape: 'Hourglass', title: 'Hourglass', reason: 'Your bust and hips are balanced, with a waist at least 20% smaller than both.' };
   }
-  if (Math.abs(upper - m.hips) / largest <= 0.05 && m.waist / Math.min(m.bust, m.hips) <= 0.78) {
-    return { shape: 'Hourglass', title: 'Hourglass', reason: 'Your upper body and hips are balanced, with a more defined waist.' };
+  if (m.waist >= Math.max(m.bust, m.hips) * 0.9 - epsilon) {
+    return { shape: 'Apple', title: 'Apple', reason: 'Your waist measures similarly to or fuller than your bust and hips.' };
   }
-  if (m.hips > upper * 1.05) {
-    return { shape: 'Pear', title: 'Pear', reason: 'Your hips measure fuller than your bust and shoulders.' };
+  if (m.hips > m.bust * 1.05 + epsilon) {
+    return { shape: 'Pear', title: 'Pear', reason: 'Your hips measure more than 5% fuller than your bust.' };
   }
-  if (upper > m.hips * 1.05) {
-    return { shape: 'Inverted triangle', title: 'Inverted triangle', reason: 'Your bust or shoulders measure broader than your hips.' };
+  if (m.bust > m.hips * 1.05 + epsilon) {
+    return { shape: 'Inverted triangle', title: 'Inverted triangle', reason: 'Your bust measures more than 5% fuller than your hips.' };
   }
-  return { shape: 'Square', title: 'Rectangle / square', reason: 'Your upper body and hips are balanced, with a gentler waist difference.' };
+  // These rules already resolve the category. A shoulder loop is not comparable
+  // to bust width, so secondary shoulder context never changes a primary match.
+  return { shape: 'Square', title: 'Rectangle / square', reason: 'Your bust and hips are balanced, with a gentler waist difference.' };
 }
