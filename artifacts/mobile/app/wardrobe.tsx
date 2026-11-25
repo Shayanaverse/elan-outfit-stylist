@@ -16,23 +16,31 @@ export default function Wardrobe() {
   const router = useRouter();
   const { bottom } = useInsets();
   const { width } = useWindowDimensions();
-  const { wardrobe, addOutfit, removeOutfit } = useStyle();
-  const [pending, setPending] = useState<string[] | null>(null);
-  const [tags, setTags] = useState<Occasion[]>([]);
+  const { wardrobe, addOutfit, removeOutfit, analyzeOutfit, changeOutfitTag } = useStyle();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const editing = wardrobe.find((w) => w.id === editingId);
   const [msg, setMsg] = useState<string | null>(null);
   const col = (Math.min(width, 600) - 48 - 12) / 2;
 
   const add = async () => {
     setMsg(null);
-    const r = await pickOutfitPhotos();
-    if (r.ok) { setTags([]); setPending(r.uris); }
-    else if (r.reason === 'denied') setMsg('Photo access is off. Enable it in Settings to add your outfits.');
-    else if (r.reason === 'error') setMsg('That photo could not be added. Please try again.');
-  };
-  const save = () => {
-    if (!pending) return;
-    pending.forEach((uri, i) => addOutfit({ id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 7), uri, occasions: tags, createdAt: Date.now() + i }));
-    setPending(null);
+    setAdding(true);
+    try {
+      const r = await pickOutfitPhotos();
+      if (r.ok) {
+        const outfits = r.uris.map((uri, i) => ({
+          id: Date.now().toString(36) + i + Math.random().toString(36).slice(2, 7),
+          uri, occasions: [] as Occasion[], createdAt: Date.now() + i, analysisStatus: 'pending' as const,
+        }));
+        outfits.forEach(addOutfit);
+        // Sequential requests keep multi-photo uploads within the AI service limits.
+        for (const outfit of outfits) await analyzeOutfit(outfit.id, outfit.uri);
+      } else if (r.reason === 'denied') setMsg('Photo access is off. Enable it in Settings to add your outfits.');
+      else if (r.reason === 'error') setMsg('That photo could not be added. Please try again.');
+    } finally {
+      setAdding(false);
+    }
   };
   const remove = (id: string, uri: string) => {
     const go = () => { removeOutfit(id); deletePhoto(uri); };
@@ -50,7 +58,7 @@ export default function Wardrobe() {
           <Text style={[styles.lede, { color: c.mutedForeground }]}>Add photos of outfits you already own. We only ever suggest from what you upload.</Text>
         </FadeIn>
         <FadeIn delay={150} style={{ marginTop: 24 }}>
-          <Button title="Add an outfit" icon="plus" variant={wardrobe.length ? 'ghost' : 'primary'} onPress={add} testID="add-outfit" />
+          <Button title="Add an outfit" icon="plus" disabled={adding} variant={wardrobe.length ? 'ghost' : 'primary'} onPress={add} testID="add-outfit" />
           {msg ? <Text style={[styles.msg, { color: c.destructive }]}>{msg}</Text> : null}
         </FadeIn>
         {wardrobe.length === 0 ? (
@@ -70,9 +78,23 @@ export default function Wardrobe() {
                     <Feather name="x" size={14} color={c.primary} />
                   </Pressable>
                 </View>
-                <Text style={[styles.cap, { color: c.mutedForeground }]} numberOfLines={1}>
-                  {w.occasions.length ? w.occasions.map(label).join(' · ') : 'All occasions'}
-                </Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={'Change occasion: ' + (w.occasions.map(label).join(', ') || 'Not tagged')}
+                  testID={'outfit-tag-' + w.id} onPress={() => { tap(); setEditingId(w.id); }} style={styles.tag}>
+                  <Text style={[styles.cap, { color: c.mutedForeground, marginTop: 0, flexShrink: 1 }]} numberOfLines={1}>
+                    {w.occasions.length ? w.occasions.map(label).join(' · ') : w.analysisStatus === 'pending' ? 'AI is styling…' : w.analysisStatus === 'error' ? 'Choose a tag' : 'All occasions'}
+                  </Text>
+                  <Feather name="chevron-down" size={12} color={c.accent} />
+                </Pressable>
+                {w.aiReason ? <Text style={[styles.reason, { color: c.mutedForeground }]} numberOfLines={1}
+                  accessibilityLabel={w.tagSource === 'manual' ? 'Your choice. AI originally suggested ' + label(w.aiOccasion!) + ': ' + w.aiReason : w.aiReason}>
+                  {w.tagSource === 'manual' ? 'Your choice · AI suggested ' + label(w.aiOccasion!) + ': ' : ''}{w.aiReason}
+                </Text> : w.tagSource === 'manual' ? <Text style={[styles.reason, { color: c.mutedForeground }]}>Chosen by you</Text> : null}
+                {w.analysisStatus === 'error' ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel="Retry AI tagging" testID={'retry-tag-' + w.id}
+                    onPress={() => { void analyzeOutfit(w.id, w.uri); }} style={{ paddingVertical: 8 }}>
+                    <Text style={[styles.reason, { color: c.destructive }]}>{w.analysisError} Retry</Text>
+                  </Pressable>
+                ) : null}
               </FadeIn>
             ))}
           </View>
@@ -84,34 +106,34 @@ export default function Wardrobe() {
         </View>
       </ScrollView>
 
-      <Modal visible={!!pending} transparent animationType="fade" onRequestClose={() => setPending(null)}>
+      <Modal visible={!!editing} transparent animationType="fade" onRequestClose={() => setEditingId(null)}>
         <View style={[styles.scrim, { backgroundColor: c.overlay }]}>
           <View style={[styles.sheet, { backgroundColor: c.background, paddingBottom: bottom + 24 }]}>
-            <Kicker>{(pending?.length ?? 0) + (pending?.length === 1 ? ' photo' : ' photos') + ' selected'}</Kicker>
-            <Text style={[styles.sheetT, { color: c.primary }]}>Where would you wear {pending?.length === 1 ? 'it' : 'these'}?</Text>
+            <Kicker>Outfit occasion</Kicker>
+            <Text style={[styles.sheetT, { color: c.primary }]}>Where would you wear it?</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 16 }} contentContainerStyle={{ gap: 8 }}>
-              {pending?.map((u) => <Image key={u.slice(-40)} source={{ uri: u }} style={styles.thumb} contentFit="cover" />)}
+              {editing ? <Image source={{ uri: editing.uri }} style={styles.thumb} contentFit="cover" /> : null}
             </ScrollView>
+            {editing?.aiReason ? (
+              <Text style={[styles.hint, { color: c.mutedForeground, textAlign: 'left', marginTop: 0, marginBottom: 16 }]}>
+                AI suggested {label(editing.aiOccasion!)}: {editing.aiReason}
+              </Text>
+            ) : null}
             <View style={styles.chips}>
-              <Press label="All occasions" selected={tags.length === 0} onPress={() => setTags([])}
-                style={[styles.chip, { borderColor: tags.length === 0 ? c.primary : c.border, backgroundColor: tags.length === 0 ? c.primary : 'transparent' }]}>
-                <Text style={[styles.chipT, { color: tags.length === 0 ? c.primaryForeground : c.foreground }]}>All occasions</Text>
-              </Press>
               {OCCASIONS.map((o) => {
-                const sel = tags.includes(o);
+                const sel = editing?.occasions.includes(o);
                 return (
                   <Press key={o} label={label(o)} selected={sel} testID={'tag-' + o}
-                    onPress={() => setTags(sel ? tags.filter((t) => t !== o) : [...tags, o])}
+                    onPress={() => { if (editing) changeOutfitTag(editing.id, o); setEditingId(null); }}
                     style={[styles.chip, { borderColor: sel ? c.primary : c.border, backgroundColor: sel ? c.primary : c.card }]}>
                     <Text style={[styles.chipT, { color: sel ? c.primaryForeground : c.foreground }]}>{label(o)}</Text>
                   </Press>
                 );
               })}
             </View>
-            <Text style={[styles.hint, { color: c.mutedForeground, textAlign: 'left' }]}>Leave as All occasions if you are not sure.</Text>
+            <Text style={[styles.hint, { color: c.mutedForeground, textAlign: 'left' }]}>Tap an occasion to save your choice.</Text>
             <View style={{ gap: 10, marginTop: 20 }}>
-              <Button title="Add to wardrobe" onPress={save} testID="save-outfits" />
-              <Button title="Cancel" variant="ghost" onPress={() => setPending(null)} />
+              <Button title="Cancel" variant="ghost" onPress={() => setEditingId(null)} />
             </View>
           </View>
         </View>
@@ -131,6 +153,8 @@ const styles = StyleSheet.create({
   frame: { overflow: 'hidden', borderRadius: 2 },
   x: { position: 'absolute', top: 8, right: 8, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   cap: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 1.2, marginTop: 8, textTransform: 'uppercase' },
+  tag: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  reason: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 18 },
   hint: { fontFamily: fonts.sans, fontSize: 12, textAlign: 'center', marginTop: 10 },
   scrim: { flex: 1, justifyContent: 'flex-end' },
   sheet: { padding: 24, borderTopLeftRadius: 6, borderTopRightRadius: 6 },

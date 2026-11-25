@@ -11,6 +11,32 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /openai/outfits/classify:
+    post:
+      operationId: classifyOutfit
+      summary: Classify an outfit photo by occasion
+      tags: [outfits]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OutfitImageInput"
+      responses:
+        "200":
+          description: AI occasion tag and clothing-based explanation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutfitClassification"
+        "400":
+          description: Invalid or oversized image
+        "422":
+          description: No outfit could be identified
+        "429":
+          description: Too many requests
+        "502":
+          description: Image analysis unavailable
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +52,25 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    OutfitImageInput:
+      type: object
+      required: [image]
+      properties:
+        image:
+          type: string
+          maxLength: 8500000
+          description: Base64 JPEG, PNG, WebP, or GIF data URL
+    OutfitClassification:
+      type: object
+      required: [occasion, reason]
+      properties:
+        occasion:
+          type: string
+          enum: [traditional, casual, classy, party]
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 180
     HealthStatus:
       type: object
       properties:

@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useClassifyOutfit } from '@workspace/api-client-react';
+import { outfitImageDataUrl } from '@/lib/photos';
 
 export type Occasion = 'traditional' | 'casual' | 'classy' | 'party';
 export const OCCASIONS: Occasion[] = ['traditional', 'casual', 'classy', 'party'];
@@ -14,6 +16,11 @@ export interface Outfit {
   uri: string;
   occasions: Occasion[]; // empty = all occasions
   createdAt: number;
+  aiOccasion?: Occasion;
+  aiReason?: string;
+  tagSource?: 'ai' | 'manual';
+  analysisStatus?: 'pending' | 'done' | 'error';
+  analysisError?: string;
 }
 type Picks = Partial<Record<Occasion, string[]>>;
 
@@ -24,6 +31,8 @@ interface Ctx {
   wardrobe: Outfit[];
   addOutfit: (o: Outfit) => void;
   removeOutfit: (id: string) => void;
+  analyzeOutfit: (id: string, uri: string) => Promise<void>;
+  changeOutfitTag: (id: string, occasion: Occasion) => void;
   occasion: Occasion | null;
   setOccasion: (o: Occasion) => void;
   matchesFor: (o: Occasion) => Outfit[];
@@ -42,6 +51,7 @@ export function StyleProvider({ children }: { children: React.ReactNode }) {
   const [wardrobe, setWardrobe] = useState<Outfit[]>([]);
   const [occasion, setOccasionS] = useState<Occasion | null>(null);
   const [picks, setPicks] = useState<Picks>({});
+  const { mutateAsync: classify } = useClassifyOutfit();
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -49,7 +59,9 @@ export function StyleProvider({ children }: { children: React.ReactNode }) {
         if (!raw) return;
         const s = JSON.parse(raw);
         if (s.profile) setProfileS(s.profile);
-        if (Array.isArray(s.wardrobe)) setWardrobe(s.wardrobe);
+        if (Array.isArray(s.wardrobe)) setWardrobe(s.wardrobe.map((outfit: Outfit) => outfit.analysisStatus === 'pending'
+          ? { ...outfit, analysisStatus: 'error', analysisError: 'Analysis was interrupted. Tap to retry or choose a tag.' }
+          : outfit));
         if (s.occasion) setOccasionS(s.occasion);
         if (s.picks) setPicks(s.picks);
       })
@@ -61,6 +73,30 @@ export function StyleProvider({ children }: { children: React.ReactNode }) {
     if (!ready) return;
     AsyncStorage.setItem(KEY, JSON.stringify({ profile, wardrobe, occasion, picks })).catch(() => {});
   }, [ready, profile, wardrobe, occasion, picks]);
+
+  const analyzeOutfit = useCallback(async (id: string, uri: string) => {
+    setWardrobe((items) => items.map((w) => w.id === id
+      ? { ...w, analysisStatus: 'pending', analysisError: undefined } : w));
+    try {
+      const image = await outfitImageDataUrl(uri);
+      const result = await classify({ data: { image } });
+      setWardrobe((items) => items.map((w) => w.id === id ? {
+        ...w, aiOccasion: result.occasion, aiReason: result.reason, analysisStatus: 'done', analysisError: undefined,
+        ...(w.tagSource === 'manual' ? {} : { occasions: [result.occasion], tagSource: 'ai' as const }),
+      } : w));
+    } catch (error) {
+      const noOutfit = typeof error === 'object' && error !== null && 'status' in error && error.status === 422;
+      setWardrobe((items) => items.map((w) => w.id === id ? {
+        ...w, analysisStatus: 'error',
+        analysisError: noOutfit ? 'No outfit was visible. Retry with a clearer photo or choose a tag.' : 'AI tagging is unavailable. Tap to retry or choose a tag.',
+      } : w));
+    }
+  }, [classify]);
+
+  const changeOutfitTag = useCallback((id: string, tag: Occasion) => {
+    setWardrobe((items) => items.map((w) => w.id === id
+      ? { ...w, occasions: [tag], tagSource: 'manual' } : w));
+  }, []);
 
   const matchesFor = useCallback(
     (o: Occasion) =>
@@ -99,7 +135,7 @@ export function StyleProvider({ children }: { children: React.ReactNode }) {
   }, [pickIds]);
 
   const value = useMemo<Ctx>(() => ({
-    ready, profile, setProfile: setProfileS, wardrobe,
+    ready, profile, setProfile: setProfileS, wardrobe, analyzeOutfit, changeOutfitTag,
     addOutfit: (o) => setWardrobe((w) => [o, ...w]),
     removeOutfit: (id) => {
       setWardrobe((w) => w.filter((x) => x.id !== id));
@@ -110,7 +146,7 @@ export function StyleProvider({ children }: { children: React.ReactNode }) {
       });
     },
     occasion, setOccasion: setOccasionS, matchesFor, picksFor, addPick, dropPick,
-  }), [ready, profile, wardrobe, occasion, matchesFor, picksFor, addPick, dropPick]);
+  }), [ready, profile, wardrobe, occasion, matchesFor, picksFor, addPick, dropPick, analyzeOutfit, changeOutfitTag]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }

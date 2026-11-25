@@ -31,7 +31,7 @@ _Populate as you build — non-obvious choices a reader couldn't infer from the 
 
 ## Product
 
-Five-screen styling flow: welcome, personal preferences, photo wardrobe, occasion selection, and adjustable outfit picks. The initial app is local-first; no account or server is required.
+Five-screen styling flow: welcome, personal preferences, photo wardrobe, occasion selection, and adjustable outfit picks. Wardrobe and preferences are local-first with no account required. The API server uses Replit AI Integrations for image-based occasion tagging; photos are sent for analysis but are not stored by the API. Users can correct occasion tags locally.
 
 ## User preferences
 

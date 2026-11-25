@@ -18,6 +18,9 @@ import { StyleProvider } from '@/context/StyleContext';
 import colors from '@/constants/colors';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { useColors } from '@/hooks/useColors';
+import { setBaseUrl } from '@workspace/api-client-react';
+
+setBaseUrl(process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : null);
 
 SplashScreen.preventAutoHideAsync();
 

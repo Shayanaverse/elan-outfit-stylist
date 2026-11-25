@@ -1,6 +1,18 @@
 import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Directory, File, Paths } from 'expo-file-system';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+
+/** Normalise HEIC and large camera images before sending them for analysis. */
+export async function outfitImageDataUrl(uri: string): Promise<string> {
+  const result = await manipulateAsync(uri, [{ resize: { width: 1024 } }], {
+    compress: 0.75,
+    format: SaveFormat.JPEG,
+    base64: true,
+  });
+  if (!result.base64) throw new Error('The outfit photo could not be prepared.');
+  return 'data:image/jpeg;base64,' + result.base64;
+}
 
 export type PickResult = { ok: true; uris: string[] } | { ok: false; reason: 'denied' | 'cancelled' | 'error' };
 
