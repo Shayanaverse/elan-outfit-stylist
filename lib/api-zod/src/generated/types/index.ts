@@ -6,10 +6,16 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './completeOutfit';
+export * from './completeStylingInput';
+export * from './completeStylingInputOccasion';
+export * from './completeStylingResult';
 export * from './complexionImageInput';
 export * from './complexionSuggestion';
 export * from './complexionSuggestionTone';
 export * from './complexionSuggestionUndertone';
+export * from './compositionPiece';
+export * from './compositionPieceOccasionsItem';
 export * from './faceShapeImageInput';
 export * from './faceShapeSuggestion';
 export * from './faceShapeSuggestionShape';
@@ -28,3 +34,4 @@ export * from './stylingProfileBodyType';
 export * from './stylingProfileFaceShape';
 export * from './stylingProfileSkinTone';
 export * from './stylingProfileUndertone';
+export * from './wardrobePieceType';

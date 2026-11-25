@@ -119,6 +119,20 @@ export interface PersonalStylingInput {
   outfits: PersonalStylingInputOutfitsItem[];
 }
 
+/**
+ * Complete means an uploaded photo already showing a full worn outfit; other includes unclear photos and accessories
+ */
+export type WardrobePieceType = typeof WardrobePieceType[keyof typeof WardrobePieceType];
+
+
+export const WardrobePieceType = {
+  top: 'top',
+  bottom: 'bottom',
+  'one-piece': 'one-piece',
+  complete: 'complete',
+  other: 'other',
+} as const;
+
 export interface PersonalOutfitRating {
   /**
      * @minLength 1
@@ -135,6 +149,96 @@ export interface PersonalOutfitRating {
      * @maxLength 160
      */
   reason: string;
+  pieceType: WardrobePieceType;
+  /**
+     * Visible garment details only, including colour, neckline, and silhouette when clear
+     * @minLength 1
+     * @maxLength 400
+     */
+  description: string;
+}
+
+export type CompositionPieceOccasionsItem = typeof CompositionPieceOccasionsItem[keyof typeof CompositionPieceOccasionsItem];
+
+
+export const CompositionPieceOccasionsItem = {
+  traditional: 'traditional',
+  casual: 'casual',
+  classy: 'classy',
+  party: 'party',
+} as const;
+
+export interface CompositionPiece {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  id: string;
+  pieceType: WardrobePieceType;
+  /**
+     * @minLength 1
+     * @maxLength 400
+     */
+  description: string;
+  /** @maxItems 4 */
+  occasions: CompositionPieceOccasionsItem[];
+}
+
+export type CompleteStylingInputOccasion = typeof CompleteStylingInputOccasion[keyof typeof CompleteStylingInputOccasion];
+
+
+export const CompleteStylingInputOccasion = {
+  traditional: 'traditional',
+  casual: 'casual',
+  classy: 'classy',
+  party: 'party',
+} as const;
+
+export interface CompleteStylingInput {
+  occasion: CompleteStylingInputOccasion;
+  profile: StylingProfile;
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  pieces: CompositionPiece[];
+  /**
+     * Existing manually selected piece groups to retain when still valid
+     * @maxItems 40
+     * @items.minItems 1
+     * @items.maxItems 2
+     */
+  preservedLooks: string[][];
+  /** @maxItems 200 */
+  selectedPieceIds: string[];
+}
+
+export interface CompleteOutfit {
+  /**
+     * @minItems 1
+     * @maxItems 2
+     */
+  pieceIds: string[];
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 220
+     */
+  reason: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  score: number;
+}
+
+export interface CompleteStylingResult {
+  /** @maxItems 40 */
+  looks: CompleteOutfit[];
 }
 
 export interface PersonalStylingResult {

@@ -9,6 +9,66 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Combine analyzed wardrobe pieces into complete personal occasion looks
+ */
+export const composeOutfitsBodyPiecesItemIdMax = 100;
+
+export const composeOutfitsBodyPiecesItemDescriptionMax = 400;
+
+export const composeOutfitsBodyPiecesItemOccasionsMax = 4;
+
+export const composeOutfitsBodyPiecesMax = 200;
+
+export const composeOutfitsBodyPreservedLooksItemMax = 2;
+
+export const composeOutfitsBodyPreservedLooksMax = 40;
+
+export const composeOutfitsBodySelectedPieceIdsMax = 200;
+
+
+
+export const ComposeOutfitsBody = zod.object({
+  "occasion": zod.enum(['traditional', 'casual', 'classy', 'party']),
+  "profile": zod.object({
+  "bodyType": zod.union([zod.literal('Hourglass'),zod.literal('Pear'),zod.literal('Square'),zod.literal('Apple'),zod.literal('Inverted triangle'),zod.literal('Petite'),zod.literal('Curvy'),zod.literal('Other'),zod.literal(null)]).nullable(),
+  "skinTone": zod.union([zod.literal('Fair'),zod.literal('Light'),zod.literal('Medium'),zod.literal('Olive'),zod.literal('Tan'),zod.literal('Deep'),zod.literal(null)]).nullable(),
+  "undertone": zod.union([zod.literal('warm'),zod.literal('cool'),zod.literal('neutral'),zod.literal(null)]).nullable(),
+  "faceShape": zod.union([zod.literal('Oval'),zod.literal('Round'),zod.literal('Square'),zod.literal('Heart'),zod.literal('Long'),zod.literal(null)]).nullable()
+}),
+  "pieces": zod.array(zod.object({
+  "id": zod.string().min(1).max(composeOutfitsBodyPiecesItemIdMax),
+  "pieceType": zod.enum(['top', 'bottom', 'one-piece', 'complete', 'other']).describe('Complete means an uploaded photo already showing a full worn outfit; other includes unclear photos and accessories'),
+  "description": zod.string().min(1).max(composeOutfitsBodyPiecesItemDescriptionMax),
+  "occasions": zod.array(zod.enum(['traditional', 'casual', 'classy', 'party'])).max(composeOutfitsBodyPiecesItemOccasionsMax)
+})).min(1).max(composeOutfitsBodyPiecesMax),
+  "preservedLooks": zod.array(zod.array(zod.string()).min(1).max(composeOutfitsBodyPreservedLooksItemMax)).max(composeOutfitsBodyPreservedLooksMax).describe('Existing manually selected piece groups to retain when still valid'),
+  "selectedPieceIds": zod.array(zod.string()).max(composeOutfitsBodySelectedPieceIdsMax)
+})
+
+export const composeOutfitsResponseLooksItemPieceIdsMax = 2;
+
+export const composeOutfitsResponseLooksItemNameMax = 60;
+
+export const composeOutfitsResponseLooksItemReasonMax = 220;
+
+export const composeOutfitsResponseLooksItemScoreMin = 0;
+export const composeOutfitsResponseLooksItemScoreMax = 100;
+
+export const composeOutfitsResponseLooksMax = 40;
+
+
+
+export const ComposeOutfitsResponse = zod.object({
+  "looks": zod.array(zod.object({
+  "pieceIds": zod.array(zod.string()).min(1).max(composeOutfitsResponseLooksItemPieceIdsMax),
+  "name": zod.string().min(1).max(composeOutfitsResponseLooksItemNameMax),
+  "reason": zod.string().min(1).max(composeOutfitsResponseLooksItemReasonMax),
+  "score": zod.int().min(composeOutfitsResponseLooksItemScoreMin).max(composeOutfitsResponseLooksItemScoreMax)
+})).max(composeOutfitsResponseLooksMax)
+})
+
+
+/**
  * @summary Rank only supplied wardrobe outfits using the saved styling profile
  */
 export const personalizeOutfitsBodyOutfitsItemIdMax = 100;
@@ -43,6 +103,8 @@ export const personalizeOutfitsResponseOutfitsItemScoreMax = 100;
 
 export const personalizeOutfitsResponseOutfitsItemReasonMax = 160;
 
+export const personalizeOutfitsResponseOutfitsItemDescriptionMax = 400;
+
 export const personalizeOutfitsResponseOutfitsMax = 8;
 
 
@@ -51,7 +113,9 @@ export const PersonalizeOutfitsResponse = zod.object({
   "outfits": zod.array(zod.object({
   "id": zod.string().min(1).max(personalizeOutfitsResponseOutfitsItemIdMax),
   "score": zod.int().min(personalizeOutfitsResponseOutfitsItemScoreMin).max(personalizeOutfitsResponseOutfitsItemScoreMax),
-  "reason": zod.string().min(1).max(personalizeOutfitsResponseOutfitsItemReasonMax)
+  "reason": zod.string().min(1).max(personalizeOutfitsResponseOutfitsItemReasonMax),
+  "pieceType": zod.enum(['top', 'bottom', 'one-piece', 'complete', 'other']).describe('Complete means an uploaded photo already showing a full worn outfit; other includes unclear photos and accessories'),
+  "description": zod.string().min(1).max(personalizeOutfitsResponseOutfitsItemDescriptionMax).describe('Visible garment details only, including colour, neckline, and silhouette when clear')
 })).min(1).max(personalizeOutfitsResponseOutfitsMax)
 })
 

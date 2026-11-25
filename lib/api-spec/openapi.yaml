@@ -11,6 +11,30 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /openai/outfits/compose:
+    post:
+      operationId: composeOutfits
+      summary: Combine analyzed wardrobe pieces into complete personal occasion looks
+      tags: [outfits]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteStylingInput"
+      responses:
+        "200":
+          description: Named complete looks referencing only supplied wardrobe pieces
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompleteStylingResult"
+        "400":
+          description: Invalid pieces or occasion tags
+        "429":
+          description: Too many styling requests
+        "502":
+          description: Complete styling unavailable
   /openai/outfits/personalize:
     post:
       operationId: personalizeOutfits
@@ -177,7 +201,7 @@ components:
                   enum: [traditional, casual, classy, party]
     PersonalOutfitRating:
       type: object
-      required: [id, score, reason]
+      required: [id, score, reason, pieceType, description]
       properties:
         id:
           type: string
@@ -191,6 +215,98 @@ components:
           type: string
           minLength: 1
           maxLength: 160
+        pieceType:
+          $ref: "#/components/schemas/WardrobePieceType"
+        description:
+          type: string
+          minLength: 1
+          maxLength: 400
+          description: Visible garment details only, including colour, neckline, and silhouette when clear
+    WardrobePieceType:
+      type: string
+      enum: [top, bottom, one-piece, complete, other]
+      description: Complete means an uploaded photo already showing a full worn outfit; other includes unclear photos and accessories
+    CompositionPiece:
+      type: object
+      required: [id, pieceType, description, occasions]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        pieceType:
+          $ref: "#/components/schemas/WardrobePieceType"
+        description:
+          type: string
+          minLength: 1
+          maxLength: 400
+        occasions:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            enum: [traditional, casual, classy, party]
+    CompleteStylingInput:
+      type: object
+      required: [occasion, profile, pieces, preservedLooks, selectedPieceIds]
+      properties:
+        occasion:
+          type: string
+          enum: [traditional, casual, classy, party]
+        profile:
+          $ref: "#/components/schemas/StylingProfile"
+        pieces:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/CompositionPiece"
+        preservedLooks:
+          type: array
+          maxItems: 40
+          description: Existing manually selected piece groups to retain when still valid
+          items:
+            type: array
+            minItems: 1
+            maxItems: 2
+            items:
+              type: string
+        selectedPieceIds:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+    CompleteOutfit:
+      type: object
+      required: [pieceIds, name, reason, score]
+      properties:
+        pieceIds:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            type: string
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 220
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+    CompleteStylingResult:
+      type: object
+      required: [looks]
+      properties:
+        looks:
+          type: array
+          maxItems: 40
+          items:
+            $ref: "#/components/schemas/CompleteOutfit"
     PersonalStylingResult:
       type: object
       required: [outfits]

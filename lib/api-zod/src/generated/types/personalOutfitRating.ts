@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { WardrobePieceType } from './wardrobePieceType';
 
 export interface PersonalOutfitRating {
   /**
@@ -22,4 +23,11 @@ export interface PersonalOutfitRating {
      * @maxLength 160
      */
   reason: string;
+  pieceType: WardrobePieceType;
+  /**
+     * Visible garment details only, including colour, neckline, and silhouette when clear
+     * @minLength 1
+     * @maxLength 400
+     */
+  description: string;
 }

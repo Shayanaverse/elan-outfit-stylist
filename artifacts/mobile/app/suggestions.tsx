@@ -7,6 +7,7 @@ import { useColors } from '@/hooks/useColors';
 import { fonts } from '@/constants/colors';
 import { Button, FadeIn, GoldRule, Header, Kicker, Press, useInsets } from '@/components/ui';
 import { Occasion, Outfit, useStyle } from '@/context/StyleContext';
+import type { StyledLook } from '@/lib/styling-rules';
 
 const NOTES: Record<Occasion, string> = {
   traditional: 'Let one rich piece lead. Keep everything else quiet.',
@@ -26,10 +27,12 @@ export default function Suggestions() {
   const picks = picksFor(occ);
   const styling = stylingFor(occ);
   const ratings = new Map(styling?.outfits.map((rating) => [rating.id, rating]) ?? []);
+  const looks = styling?.status === 'ready' ? styling.looks : [];
   const loading = !styling || styling.status === 'loading';
   const pickIds = new Set(picks.map((p) => p.id));
-  const available = matches.filter((m) => !pickIds.has(m.id))
-    .sort((a, b) => (ratings.get(b.id)?.score ?? 0) - (ratings.get(a.id)?.score ?? 0));
+  const available = looks.filter((look) => !pickIds.has(look.id));
+  const composedIds = new Set(looks.flatMap((look) => look.pieceIds));
+  const loosePieces = matches.filter((piece) => !composedIds.has(piece.id));
   const title = occ[0].toUpperCase() + occ.slice(1);
   const W = Math.min(width, 600);
   const small = (W - 48 - 12) / 2;
@@ -39,22 +42,43 @@ export default function Suggestions() {
     if (ready && matches.length) void ensureStyling(occ);
   }, [ready, occ, matches.length, ensureStyling]);
 
-  const Tile = ({ o, picked, w }: { o: Outfit; picked: boolean; w: number }) => (
-    <View style={{ width: w }}>
+  const LookCard = ({ look, picked }: { look: StyledLook; picked: boolean }) => (
+    <View testID={'card-' + look.id} style={{ width: W - 48 }}>
       <View style={[styles.frame, { backgroundColor: c.card, borderColor: picked ? c.accent : 'transparent' }]}>
-        <Image source={{ uri: o.uri }} style={{ width: '100%', aspectRatio: 3 / 4 }} contentFit="cover" transition={250} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {look.pieceIds.map((id) => {
+            const piece = matches.find((o) => o.id === id)!;
+            return <Image key={id} testID={'piece-photo-' + look.id + '-' + id}
+              accessibilityLabel="Uploaded wardrobe piece"
+              source={{ uri: piece.uri }} style={{ flex: 1, aspectRatio: 3 / 4 }} contentFit="cover" transition={250} />;
+          })}
+        </View>
       </View>
-      <Text testID={'reason-' + o.id} style={[styles.reason, { color: c.mutedForeground }]}>
-        {ratings.get(o.id)?.reason ?? (loading ? 'Finding your personal match…' : 'Personalized styling unavailable.')}
-      </Text>
-      <Press label={(picked ? 'Drop' : 'Add') + ' this outfit'} testID={(picked ? 'drop-' : 'add-') + o.id}
-        onPress={() => (picked ? dropPick(occ, o.id) : addPick(occ, o.id))}
+      <Text style={[styles.lookName, { color: c.primary }]}>{look.name}</Text>
+      <Text testID={'reason-' + look.id} style={[styles.reason, { color: c.mutedForeground }]}>{look.reason}</Text>
+      <Press label={(picked ? 'Drop ' : 'Add ') + look.name} testID={(picked ? 'drop-' : 'add-') + look.id}
+        onPress={() => (picked ? dropPick(occ, look.id) : addPick(occ, look.id))}
         style={[styles.act, picked ? { borderColor: c.primary, borderWidth: 1 } : { backgroundColor: c.primary }]}>
         <Feather name={picked ? 'minus' : 'plus'} size={14} color={picked ? c.primary : c.accent} />
         <Text style={[styles.actT, { color: picked ? c.primary : c.primaryForeground }]}>{picked ? 'Drop' : 'Add'}</Text>
       </Press>
     </View>
   );
+
+  const PieceTile = ({ piece }: { piece: Outfit }) => {
+    const type = ratings.get(piece.id)?.pieceType;
+    const note = loading ? 'Finding a complete pairing…' : styling?.status === 'error' ? 'Retry styling to find a pairing.' :
+      type === 'top' ? 'Needs a matching bottom.' : type === 'bottom' ? 'Needs a matching top.' :
+        type === 'other' ? 'Try a clearer photo of the clothing.' : 'Not paired in this edit.';
+    return (
+      <View testID={'unused-piece-' + piece.id} style={{ width: small }}>
+        <View style={[styles.frame, { backgroundColor: c.card, borderColor: 'transparent' }]}>
+          <Image source={{ uri: piece.uri }} style={{ width: '100%', aspectRatio: 3 / 4 }} contentFit="cover" transition={250} />
+        </View>
+        <Text style={[styles.reason, { color: c.mutedForeground }]}>{note}</Text>
+      </View>
+    );
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
@@ -86,34 +110,36 @@ export default function Suggestions() {
             </View> : null}
             <FadeIn delay={150} style={styles.secHead}>
               <Text style={[styles.sec, { color: c.primary }]}>Selected</Text>
-              <Text style={[styles.cnt, { color: c.mutedForeground }]}>{picks.length + ' of ' + matches.length}</Text>
+              <Text style={[styles.cnt, { color: c.mutedForeground }]}>{picks.length + ' of ' + looks.length}</Text>
             </FadeIn>
             <GoldRule width={'100%'} />
             {picks.length === 0 ? (
               <View style={[styles.inlineEmpty, { borderColor: c.border }]}>
-                <Text style={[styles.ieT, { color: c.mutedForeground }]}>{loading ? 'Your personal edit is being prepared…' : 'Nothing selected. Add a look from below.'}</Text>
+                <Text style={[styles.ieT, { color: c.mutedForeground }]}>{loading ? 'Your personal edit is being prepared…' :
+                  styling?.status === 'error' ? 'Your wardrobe is safe. Retry to build complete looks.' :
+                    looks.length ? 'Nothing selected. Add a look from below.' : 'Add a matching top and bottom, or a one-piece, to complete a look.'}</Text>
               </View>
             ) : (
               <View style={{ marginTop: 20, gap: 24 }}>
-                {picks[0] ? <FadeIn key={picks[0].id}><Tile o={picks[0]} picked w={W - 48} /></FadeIn> : null}
-                <View style={styles.grid}>
-                  {picks.slice(1).map((p) => <FadeIn key={p.id}><Tile o={p} picked w={small} /></FadeIn>)}
-                </View>
+                {picks.map((look) => <FadeIn key={look.id}><LookCard look={look} picked /></FadeIn>)}
               </View>
             )}
 
             <View style={[styles.secHead, { marginTop: 40 }]}>
               <Text style={[styles.sec, { color: c.primary }]}>Also in your wardrobe</Text>
-              <Text style={[styles.cnt, { color: c.mutedForeground }]}>{String(available.length)}</Text>
+              <Text style={[styles.cnt, { color: c.mutedForeground }]}>{String(available.length + loosePieces.length)}</Text>
             </View>
             <GoldRule width={'100%'} />
-            {available.length === 0 ? (
+            {available.length === 0 && loosePieces.length === 0 ? (
               <View style={[styles.inlineEmpty, { borderColor: c.border }]}>
-                <Text style={[styles.ieT, { color: c.mutedForeground }]}>Every matching look is in your edit.</Text>
+                <Text style={[styles.ieT, { color: c.mutedForeground }]}>Every complete look is in your edit.</Text>
               </View>
             ) : (
-              <View style={[styles.grid, { marginTop: 20 }]}>
-                {available.map((a) => <FadeIn key={a.id}><Tile o={a} picked={false} w={small} /></FadeIn>)}
+              <View style={{ marginTop: 20, gap: 24 }}>
+                {available.map((look) => <FadeIn key={look.id}><LookCard look={look} picked={false} /></FadeIn>)}
+                <View style={styles.grid}>
+                  {loosePieces.map((piece) => <FadeIn key={piece.id}><PieceTile piece={piece} /></FadeIn>)}
+                </View>
               </View>
             )}
           </>
@@ -155,6 +181,7 @@ const styles = StyleSheet.create({
   cnt: { fontFamily: fonts.sansMedium, fontSize: 11, letterSpacing: 1.6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 24 },
   frame: { overflow: 'hidden', borderRadius: 2, borderWidth: 1 },
+  lookName: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 28, marginTop: 12 },
   act: { marginTop: 10, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 2 },
   actT: { fontFamily: fonts.sansMedium, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' },
   reason: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 18, marginTop: 10 },

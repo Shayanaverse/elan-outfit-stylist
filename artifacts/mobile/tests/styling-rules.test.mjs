@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkedRatings, selectedWardrobeIds, stylingKey, stylingProfile } from '../lib/styling-rules.ts';
+import { checkedLooks, checkedRatings, isCompleteGroup, lookId, selectedLookIds, selectedWardrobeIds, stylingKey, stylingProfile } from '../lib/styling-rules.ts';
 
 const profile = { bodyType: 'Hourglass', skinTone: 'Medium', undertone: 'warm', faceShape: 'Oval' };
 const own = [
@@ -8,8 +8,8 @@ const own = [
   { id: 'two', createdAt: 2, occasions: [] },
 ];
 const ratings = [
-  { id: 'one', score: 60, reason: 'The neckline frames your oval face.' },
-  { id: 'two', score: 90, reason: 'The warm colours suit your warm undertone.' },
+  { id: 'one', score: 60, reason: 'The neckline frames your oval face.', pieceType: 'top', description: 'Ivory V-neck blouse' },
+  { id: 'two', score: 90, reason: 'The warm colours suit your warm undertone.', pieceType: 'bottom', description: 'High-waisted beige trousers' },
 ];
 
 test('forwards all four profile fields without including age or other data', () => {
@@ -54,4 +54,54 @@ test('keeps explicit Add/Drop choices, including dropping everything', () => {
 test('AI default picks are limited to three uploaded outfit IDs', () => {
   const many = Array.from({ length: 6 }, (_, i) => ({ id: String(i), score: 100 - i, reason: 'Suited to your oval face.' }));
   assert.deepEqual(selectedWardrobeIds(undefined, many, many.map((o) => o.id)), ['0', '1', '2']);
+});
+
+const pieces = [...ratings,
+  { id: 'dress', score: 90, reason: 'Warm tones suit you.', pieceType: 'one-piece', description: 'Green wrap dress' },
+  { id: 'photo', score: 80, reason: 'The waist suits your hourglass shape.', pieceType: 'complete', description: 'Complete photographed blouse and trousers outfit' },
+  { id: 'unclear', score: 0, reason: 'Clothing is unclear.', pieceType: 'other', description: 'Unclear photograph' },
+];
+const pair = { pieceIds: ['two', 'one'], score: 95, name: 'Ivory ease', reason: 'An ivory V-neck frames your oval face for a classy outing.' };
+const dress = { pieceIds: ['dress'], score: 90, name: 'Garden evening', reason: 'The wrap waist suits your hourglass shape for a classy evening.' };
+test('only a top with a bottom or an already complete upload can stand as a look', () => {
+  for (const group of [['one', 'two'], ['two', 'one'], ['dress'], ['photo']]) assert.equal(isCompleteGroup(group, pieces), true);
+  for (const group of [[], ['one'], ['two'], ['one', 'one'], ['unclear'], ['dress', 'two'], ['dress', 'photo'], ['missing'], ['one', 'two', 'dress']]) {
+    assert.equal(isCompleteGroup(group, pieces), false, JSON.stringify(group));
+  }
+});
+test('complete cards put tops before bottoms and keep stable identity across order and scoring changes', () => {
+  const looks = checkedLooks([dress, pair], pieces);
+  assert.deepEqual(looks[0].pieceIds, ['one', 'two']);
+  assert.equal(looks[0].id, lookId(['two', 'one']));
+  assert.equal(looks[0].id, checkedLooks([{ ...pair, score: 20, name: 'A refreshed name' }], pieces)[0].id);
+});
+test('rejects invented garments, incomplete outfits and reversed duplicate combinations', () => {
+  for (const candidates of [
+    [{ ...pair, pieceIds: ['one'] }], [{ ...pair, pieceIds: ['one', 'invented'] }],
+    [{ ...pair, pieceIds: ['one', 'one'] }], [{ ...pair, pieceIds: ['unclear'] }],
+    [pair, { ...pair, pieceIds: ['one', 'two'] }], [{ ...pair, name: '' }], [{ ...pair, reason: '' }],
+  ]) assert.throws(() => checkedLooks(candidates, pieces));
+});
+test('complete look Add/Drop selections, including dropping all, survive new rankings and names', () => {
+  const looks = checkedLooks([pair, dress], pieces);
+  assert.deepEqual(selectedLookIds(undefined, looks), looks.map((l) => l.id));
+  assert.deepEqual(selectedLookIds([], looks), []);
+  assert.deepEqual(selectedLookIds([['dress']], looks), [lookId(['dress'])]);
+  assert.deepEqual(selectedLookIds([['two', 'one'], ['missing'], ['one', 'two']], looks), [lookId(['one', 'two'])]);
+  assert.deepEqual(selectedLookIds([['dress']], checkedLooks([{ ...dress, name: 'New name', score: 99 }, pair], pieces)), [lookId(['dress'])]);
+});
+test('migrates selected pieces without silently restoring pieces that were dropped', () => {
+  const looks = checkedLooks([pair, dress], pieces);
+  assert.deepEqual(selectedLookIds(undefined, looks, ['one', 'two']), [lookId(['one', 'two'])]);
+  assert.deepEqual(selectedLookIds(undefined, looks, ['one']), []);
+  assert.deepEqual(selectedLookIds(undefined, looks, []), []);
+  assert.deepEqual(selectedLookIds([['dress']], looks, []), [lookId(['dress'])]);
+});
+test('removed pieces invalidate the entire pair instead of exposing an incomplete look', () => {
+  assert.throws(() => checkedLooks([pair], pieces.filter((p) => p.id !== 'two')));
+  assert.deepEqual(selectedLookIds([['one', 'two']], checkedLooks([dress], pieces)), []);
+});
+test('pairing works across image-analysis batches and does not require adjacent pieces', () => {
+  const all = [...pieces.slice(0, 1), ...Array.from({ length: 8 }, (_, i) => ({ ...pieces[4], id: 'unpaired-' + i })), pieces[1]];
+  assert.deepEqual(checkedLooks([pair], all)[0].pieceIds, ['one', 'two']);
 });
