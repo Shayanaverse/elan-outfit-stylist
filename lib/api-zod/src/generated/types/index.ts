@@ -6,6 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './complexionImageInput';
+export * from './complexionSuggestion';
+export * from './complexionSuggestionTone';
+export * from './complexionSuggestionUndertone';
 export * from './healthStatus';
 export * from './outfitClassification';
 export * from './outfitClassificationOccasion';

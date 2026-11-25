@@ -6,6 +6,7 @@ import { fonts } from '@/constants/colors';
 import { Button, FadeIn, GoldRule, Header, Kicker, Press, tap, useInsets } from '@/components/ui';
 import { Profile, useStyle } from '@/context/StyleContext';
 import { MeasurementsHelper } from '@/components/MeasurementsHelper';
+import { ComplexionHelper } from '@/components/ComplexionHelper';
 
 const UNSURE = "I'm not sure";
 const Q: { key: keyof Profile; num: string; title: string; note: string; options: string[] }[] = [
@@ -25,6 +26,7 @@ export default function About() {
   const { profile, setProfile } = useStyle();
   const [p, setP] = useState<Profile>(profile);
   const [measurementsOpen, setMeasurementsOpen] = useState(false);
+  const [complexionOpen, setComplexionOpen] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
@@ -52,8 +54,10 @@ export default function About() {
                       tap('select');
                       if (q.key === 'bodyType' && o === UNSURE) {
                         setMeasurementsOpen(true);
+                      } else if (q.key === 'skinTone' && o === UNSURE) {
+                        setComplexionOpen(true);
                       } else {
-                        setP({ ...p, [q.key]: sel ? null : o });
+                        setP({ ...p, [q.key]: sel ? null : o, ...(q.key === 'skinTone' ? { undertone: undefined } : {}) });
                       }
                     }}
                     style={[styles.chip, { borderColor: sel ? c.primary : c.border, backgroundColor: sel ? c.primary : o === UNSURE ? 'transparent' : c.card }]}>
@@ -63,6 +67,9 @@ export default function About() {
                 );
               })}
             </View>
+            {q.key === 'skinTone' ? <Text style={[styles.note, { color: c.mutedForeground, marginTop: 12, marginBottom: 0 }]}>
+              The selfie helper never saves your photo; temporary copies are deleted after analysis.
+            </Text> : null}
           </FadeIn>
         ))}
         <View style={{ marginTop: 48 }}>
@@ -72,6 +79,8 @@ export default function About() {
       </ScrollView>
       {measurementsOpen ? <MeasurementsHelper onClose={() => setMeasurementsOpen(false)}
         onAccept={(shape) => setP((previous) => ({ ...previous, bodyType: shape }))} /> : null}
+      {complexionOpen ? <ComplexionHelper onClose={() => setComplexionOpen(false)}
+        onAccept={(result) => setP((previous) => ({ ...previous, skinTone: result.tone, undertone: result.undertone }))} /> : null}
     </View>
   );
 }

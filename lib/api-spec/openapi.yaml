@@ -11,6 +11,32 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /openai/complexion/analyze:
+    post:
+      operationId: analyzeComplexion
+      summary: Suggest a visible skin tone and undertone from a temporary selfie
+      tags: [complexion]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplexionImageInput"
+      responses:
+        "200":
+          description: Approximate appearance-based styling suggestion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplexionSuggestion"
+        "400":
+          description: Invalid image
+        "422":
+          description: A single clear face in natural light is required
+        "429":
+          description: Too many requests
+        "502":
+          description: Analysis unavailable
   /openai/outfits/classify:
     post:
       operationId: classifyOutfit
@@ -52,6 +78,28 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    ComplexionImageInput:
+      type: object
+      required: [image]
+      properties:
+        image:
+          type: string
+          maxLength: 4200000
+          description: Temporary JPEG data URL, used only for this request
+    ComplexionSuggestion:
+      type: object
+      required: [tone, undertone, reason]
+      properties:
+        tone:
+          type: string
+          enum: [Fair, Light, Medium, Olive, Tan, Deep]
+        undertone:
+          type: string
+          enum: [warm, cool, neutral]
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 180
     OutfitImageInput:
       type: object
       required: [image]

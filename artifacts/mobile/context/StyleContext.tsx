@@ -10,6 +10,7 @@ export interface Profile {
   bodyType: string | null;
   ageRange: string | null;
   skinTone: string | null;
+  undertone?: 'warm' | 'cool' | 'neutral';
 }
 export interface Outfit {
   id: string;

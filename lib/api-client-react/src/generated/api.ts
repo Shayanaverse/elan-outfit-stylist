@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ComplexionImageInput,
+  ComplexionSuggestion,
   HealthStatus,
   OutfitClassification,
   OutfitImageInput
@@ -56,6 +58,94 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getAnalyzeComplexionUrl = () => {
+
+
+
+
+  return `/api/openai/complexion/analyze`
+}
+
+/**
+ * @summary Suggest a visible skin tone and undertone from a temporary selfie
+ */
+export const analyzeComplexion = async (complexionImageInput: ComplexionImageInput, options?: Parameters<typeof customFetch>[1]): Promise<ComplexionSuggestion> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ComplexionSuggestion>(getAnalyzeComplexionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(complexionImageInput)
+  }
+);}
+
+
+
+
+
+export const getAnalyzeComplexionMutationKey = () => ['analyzeComplexion'] as const;
+
+export const getAnalyzeComplexionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeComplexion>>, TError,AnalyzeComplexionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeComplexion>>, TError,AnalyzeComplexionMutationVariables, TContext> => {
+
+const mutationKey = getAnalyzeComplexionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeComplexion>>, AnalyzeComplexionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeComplexion(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeComplexionMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeComplexion>>>
+    export type AnalyzeComplexionMutationBody = BodyType<ComplexionImageInput>
+    export type AnalyzeComplexionMutationError = ErrorType<void>
+    export type AnalyzeComplexionMutationVariables = {data: BodyType<ComplexionImageInput>}
+
+    /**
+ * @summary Suggest a visible skin tone and undertone from a temporary selfie
+ */
+export const useAnalyzeComplexion = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeComplexion>>, TError,AnalyzeComplexionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeComplexion>>,
+        TError,
+        AnalyzeComplexionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnalyzeComplexionMutationOptions(options), queryClient);
+    }
 
 export const getClassifyOutfitUrl = () => {
 

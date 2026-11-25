@@ -5,6 +5,45 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface ComplexionImageInput {
+  /**
+     * Temporary JPEG data URL, used only for this request
+     * @maxLength 4200000
+     */
+  image: string;
+}
+
+export type ComplexionSuggestionTone = typeof ComplexionSuggestionTone[keyof typeof ComplexionSuggestionTone];
+
+
+export const ComplexionSuggestionTone = {
+  Fair: 'Fair',
+  Light: 'Light',
+  Medium: 'Medium',
+  Olive: 'Olive',
+  Tan: 'Tan',
+  Deep: 'Deep',
+} as const;
+
+export type ComplexionSuggestionUndertone = typeof ComplexionSuggestionUndertone[keyof typeof ComplexionSuggestionUndertone];
+
+
+export const ComplexionSuggestionUndertone = {
+  warm: 'warm',
+  cool: 'cool',
+  neutral: 'neutral',
+} as const;
+
+export interface ComplexionSuggestion {
+  tone: ComplexionSuggestionTone;
+  undertone: ComplexionSuggestionUndertone;
+  /**
+     * @minLength 1
+     * @maxLength 180
+     */
+  reason: string;
+}
+
 export interface OutfitImageInput {
   /**
      * Base64 JPEG, PNG, WebP, or GIF data URL

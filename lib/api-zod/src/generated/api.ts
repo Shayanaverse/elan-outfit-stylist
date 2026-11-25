@@ -9,6 +9,28 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Suggest a visible skin tone and undertone from a temporary selfie
+ */
+export const analyzeComplexionBodyImageMax = 4200000;
+
+
+
+export const AnalyzeComplexionBody = zod.object({
+  "image": zod.string().max(analyzeComplexionBodyImageMax).describe('Temporary JPEG data URL, used only for this request')
+})
+
+export const analyzeComplexionResponseReasonMax = 180;
+
+
+
+export const AnalyzeComplexionResponse = zod.object({
+  "tone": zod.enum(['Fair', 'Light', 'Medium', 'Olive', 'Tan', 'Deep']),
+  "undertone": zod.enum(['warm', 'cool', 'neutral']),
+  "reason": zod.string().min(1).max(analyzeComplexionResponseReasonMax)
+})
+
+
+/**
  * @summary Classify an outfit photo by occasion
  */
 export const classifyOutfitBodyImageMax = 8500000;
