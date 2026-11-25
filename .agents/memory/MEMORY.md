@@ -1,2 +1,3 @@
 - [Style direction](style-direction.md) — User-specified editorial luxury palette, audience, and inclusive profile requirements.
 - [Silhouette measurements](silhouette-principle.md) — Shoulder loops are normally larger than hips; never let shoulders override bust/waist/hip shape rules.
+- [Launch backgrounds](launch-backgrounds.md) — Align pre-JavaScript launch surfaces; Expo SDK 58 custom HTML must forward server document nodes.

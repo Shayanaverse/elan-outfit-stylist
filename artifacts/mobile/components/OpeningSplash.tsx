@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
-import { Image } from 'expo-image';
+import { Image, useImage } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import colors from '@/constants/colors';
 
@@ -11,6 +11,10 @@ export function OpeningSplash({ ready, onImageReady, onComplete }: {
   onComplete: () => void;
 }) {
   const [loaded, setLoaded] = useState(false);
+  // Decode into memory first instead of relying on the first visible render.
+  const image = useImage(require('../assets/images/opening-splash.jpg'), {
+    onError: () => { onImageReady(); onComplete(); },
+  });
   const artworkOpacity = useRef(new Animated.Value(0)).current;
   const overlayOpacity = useRef(new Animated.Value(1)).current;
 
@@ -31,9 +35,9 @@ export function OpeningSplash({ ready, onImageReady, onComplete }: {
       <StatusBar hidden />
       <View style={StyleSheet.absoluteFill}>
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: artworkOpacity }]}>
-          <Image source={require('../assets/images/opening-splash.jpg')} style={StyleSheet.absoluteFill} contentFit="cover"
-            onLoad={() => { setLoaded(true); onImageReady(); }}
-            onError={() => { onImageReady(); onComplete(); }} />
+          {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" transition={0}
+            onDisplay={() => { setLoaded(true); onImageReady(); }}
+            onError={() => { onImageReady(); onComplete(); }} /> : null}
         </Animated.View>
       </View>
     </Animated.View>

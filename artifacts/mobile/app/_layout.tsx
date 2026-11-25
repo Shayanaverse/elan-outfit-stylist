@@ -14,6 +14,7 @@ import {
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import { StyleProvider } from '@/context/StyleContext';
 import colors from '@/constants/colors';
 import { OpeningSplash } from '@/components/OpeningSplash';
@@ -24,6 +25,8 @@ import { setBaseUrl } from '@workspace/api-client-react';
 setBaseUrl(process.env.EXPO_PUBLIC_DOMAIN ? `https://${process.env.EXPO_PUBLIC_DOMAIN}` : null);
 
 SplashScreen.preventAutoHideAsync();
+// Match the native root view to the browser's pre-JavaScript background.
+void SystemUI.setBackgroundColorAsync(colors.dark.background);
 
 const queryClient = new QueryClient();
 
@@ -48,6 +51,7 @@ function RootLayoutNav({ opening }: { opening: boolean }) {
 export default function RootLayout() {
   const [splashImageReady, setSplashImageReady] = useState(false);
   const [splashFinished, setSplashFinished] = useState(false);
+  const [nativeSplashHidden, setNativeSplashHidden] = useState(false);
   const onSplashImageReady = useCallback(() => setSplashImageReady(true), []);
   const onSplashComplete = useCallback(() => setSplashFinished(true), []);
   const [fontsLoaded, fontError] = useFonts({
@@ -56,7 +60,12 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if ((fontsLoaded || fontError) && splashImageReady) SplashScreen.hideAsync();
+    if (!(fontsLoaded || fontError) || !splashImageReady) return;
+    let mounted = true;
+    const proceed = () => { if (mounted) setNativeSplashHidden(true); };
+    // Only start our fade once the native launch layer has handed off.
+    void SplashScreen.hideAsync().then(proceed, proceed);
+    return () => { mounted = false; };
   }, [fontsLoaded, fontError, splashImageReady]);
 
   return (
@@ -76,7 +85,7 @@ export default function RootLayout() {
       </ErrorBoundary>
       </ThemeProvider>
     </SafeAreaProvider> : null}
-    {!splashFinished ? <OpeningSplash ready={!!(fontsLoaded || fontError)}
+    {!splashFinished ? <OpeningSplash ready={nativeSplashHidden}
       onImageReady={onSplashImageReady} onComplete={onSplashComplete} /> : null}
     </View>
   );
