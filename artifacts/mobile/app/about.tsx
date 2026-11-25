@@ -5,6 +5,7 @@ import { useColors } from '@/hooks/useColors';
 import { fonts } from '@/constants/colors';
 import { Button, FadeIn, GoldRule, Header, Kicker, Press, tap, useInsets } from '@/components/ui';
 import { Profile, useStyle } from '@/context/StyleContext';
+import { MeasurementsHelper } from '@/components/MeasurementsHelper';
 
 const UNSURE = "I'm not sure";
 const Q: { key: keyof Profile; num: string; title: string; note: string; options: string[] }[] = [
@@ -23,6 +24,7 @@ export default function About() {
   const { bottom } = useInsets();
   const { profile, setProfile } = useStyle();
   const [p, setP] = useState<Profile>(profile);
+  const [measurementsOpen, setMeasurementsOpen] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
@@ -46,7 +48,14 @@ export default function About() {
                 const sel = p[q.key] === o;
                 return (
                   <Press key={o} label={q.title + ': ' + o} selected={sel} testID={q.key + '-' + o}
-                    onPress={() => { tap('select'); setP({ ...p, [q.key]: sel ? null : o }); }}
+                    onPress={() => {
+                      tap('select');
+                      if (q.key === 'bodyType' && o === UNSURE) {
+                        setMeasurementsOpen(true);
+                      } else {
+                        setP({ ...p, [q.key]: sel ? null : o });
+                      }
+                    }}
                     style={[styles.chip, { borderColor: sel ? c.primary : c.border, backgroundColor: sel ? c.primary : o === UNSURE ? 'transparent' : c.card }]}>
                     {SWATCH[o] ? <View style={[styles.sw, { backgroundColor: SWATCH[o], borderColor: sel ? c.accent : 'transparent' }]} /> : null}
                     <Text style={[styles.chipT, { color: sel ? c.primaryForeground : c.foreground, fontFamily: o === UNSURE ? fonts.serifItalic : fonts.sans, fontSize: o === UNSURE ? 17 : 14 }]}>{o}</Text>
@@ -61,6 +70,8 @@ export default function About() {
             onPress={() => { setProfile(p); router.push('/wardrobe'); }} />
         </View>
       </ScrollView>
+      {measurementsOpen ? <MeasurementsHelper onClose={() => setMeasurementsOpen(false)}
+        onAccept={(shape) => setP((previous) => ({ ...previous, bodyType: shape }))} /> : null}
     </View>
   );
 }
