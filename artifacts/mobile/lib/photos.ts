@@ -4,9 +4,9 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 
 /** Normalise HEIC and large camera images before sending them for analysis. */
-export async function outfitImageDataUrl(uri: string): Promise<string> {
-  const result = await manipulateAsync(uri, [{ resize: { width: 1024 } }], {
-    compress: 0.75,
+export async function outfitImageDataUrl(uri: string, width = 1024, compress = 0.75): Promise<string> {
+  const result = await manipulateAsync(uri, [{ resize: { width } }], {
+    compress,
     format: SaveFormat.JPEG,
     base64: true,
   });

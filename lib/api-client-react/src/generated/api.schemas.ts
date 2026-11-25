@@ -5,6 +5,146 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+/**
+ * @nullable
+ */
+export type StylingProfileBodyType = typeof StylingProfileBodyType[keyof typeof StylingProfileBodyType] | null;
+
+
+export const StylingProfileBodyType = {
+  Hourglass: 'Hourglass',
+  Pear: 'Pear',
+  Square: 'Square',
+  Apple: 'Apple',
+  Inverted_triangle: 'Inverted triangle',
+  Petite: 'Petite',
+  Curvy: 'Curvy',
+  Other: 'Other',
+} as const;
+
+/**
+ * @nullable
+ */
+export type StylingProfileSkinTone = typeof StylingProfileSkinTone[keyof typeof StylingProfileSkinTone] | null;
+
+
+export const StylingProfileSkinTone = {
+  Fair: 'Fair',
+  Light: 'Light',
+  Medium: 'Medium',
+  Olive: 'Olive',
+  Tan: 'Tan',
+  Deep: 'Deep',
+} as const;
+
+/**
+ * @nullable
+ */
+export type StylingProfileUndertone = typeof StylingProfileUndertone[keyof typeof StylingProfileUndertone] | null;
+
+
+export const StylingProfileUndertone = {
+  warm: 'warm',
+  cool: 'cool',
+  neutral: 'neutral',
+} as const;
+
+/**
+ * @nullable
+ */
+export type StylingProfileFaceShape = typeof StylingProfileFaceShape[keyof typeof StylingProfileFaceShape] | null;
+
+
+export const StylingProfileFaceShape = {
+  Oval: 'Oval',
+  Round: 'Round',
+  Square: 'Square',
+  Heart: 'Heart',
+  Long: 'Long',
+} as const;
+
+export interface StylingProfile {
+  /** @nullable */
+  bodyType: StylingProfileBodyType;
+  /** @nullable */
+  skinTone: StylingProfileSkinTone;
+  /** @nullable */
+  undertone: StylingProfileUndertone;
+  /** @nullable */
+  faceShape: StylingProfileFaceShape;
+}
+
+export type PersonalStylingInputOccasion = typeof PersonalStylingInputOccasion[keyof typeof PersonalStylingInputOccasion];
+
+
+export const PersonalStylingInputOccasion = {
+  traditional: 'traditional',
+  casual: 'casual',
+  classy: 'classy',
+  party: 'party',
+} as const;
+
+export type PersonalStylingInputOutfitsItemOccasionsItem = typeof PersonalStylingInputOutfitsItemOccasionsItem[keyof typeof PersonalStylingInputOutfitsItemOccasionsItem];
+
+
+export const PersonalStylingInputOutfitsItemOccasionsItem = {
+  traditional: 'traditional',
+  casual: 'casual',
+  classy: 'classy',
+  party: 'party',
+} as const;
+
+export type PersonalStylingInputOutfitsItem = {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  id: string;
+  /**
+     * JPEG data URL prepared from this uploaded wardrobe outfit
+     * @maxLength 1000000
+     */
+  image: string;
+  /** @maxItems 4 */
+  occasions: PersonalStylingInputOutfitsItemOccasionsItem[];
+};
+
+export interface PersonalStylingInput {
+  occasion: PersonalStylingInputOccasion;
+  profile: StylingProfile;
+  /**
+     * @minItems 1
+     * @maxItems 8
+     */
+  outfits: PersonalStylingInputOutfitsItem[];
+}
+
+export interface PersonalOutfitRating {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  id: string;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  score: number;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  reason: string;
+}
+
+export interface PersonalStylingResult {
+  /**
+     * @minItems 1
+     * @maxItems 8
+     */
+  outfits: PersonalOutfitRating[];
+}
+
 export interface FaceShapeImageInput {
   /**
      * Temporary JPEG data URL, used only for this request

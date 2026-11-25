@@ -31,7 +31,9 @@ import type {
   FaceShapeSuggestion,
   HealthStatus,
   OutfitClassification,
-  OutfitImageInput
+  OutfitImageInput,
+  PersonalStylingInput,
+  PersonalStylingResult
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -60,6 +62,94 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getPersonalizeOutfitsUrl = () => {
+
+
+
+
+  return `/api/openai/outfits/personalize`
+}
+
+/**
+ * @summary Rank only supplied wardrobe outfits using the saved styling profile
+ */
+export const personalizeOutfits = async (personalStylingInput: PersonalStylingInput, options?: Parameters<typeof customFetch>[1]): Promise<PersonalStylingResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PersonalStylingResult>(getPersonalizeOutfitsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(personalStylingInput)
+  }
+);}
+
+
+
+
+
+export const getPersonalizeOutfitsMutationKey = () => ['personalizeOutfits'] as const;
+
+export const getPersonalizeOutfitsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof personalizeOutfits>>, TError,PersonalizeOutfitsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof personalizeOutfits>>, TError,PersonalizeOutfitsMutationVariables, TContext> => {
+
+const mutationKey = getPersonalizeOutfitsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof personalizeOutfits>>, PersonalizeOutfitsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  personalizeOutfits(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PersonalizeOutfitsMutationResult = NonNullable<Awaited<ReturnType<typeof personalizeOutfits>>>
+    export type PersonalizeOutfitsMutationBody = BodyType<PersonalStylingInput>
+    export type PersonalizeOutfitsMutationError = ErrorType<void>
+    export type PersonalizeOutfitsMutationVariables = {data: BodyType<PersonalStylingInput>}
+
+    /**
+ * @summary Rank only supplied wardrobe outfits using the saved styling profile
+ */
+export const usePersonalizeOutfits = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof personalizeOutfits>>, TError,PersonalizeOutfitsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof personalizeOutfits>>,
+        TError,
+        PersonalizeOutfitsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPersonalizeOutfitsMutationOptions(options), queryClient);
+    }
 
 export const getAnalyzeFaceShapeUrl = () => {
 

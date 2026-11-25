@@ -9,6 +9,54 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Rank only supplied wardrobe outfits using the saved styling profile
+ */
+export const personalizeOutfitsBodyOutfitsItemIdMax = 100;
+
+export const personalizeOutfitsBodyOutfitsItemImageMax = 1000000;
+
+export const personalizeOutfitsBodyOutfitsItemOccasionsMax = 4;
+
+export const personalizeOutfitsBodyOutfitsMax = 8;
+
+
+
+export const PersonalizeOutfitsBody = zod.object({
+  "occasion": zod.enum(['traditional', 'casual', 'classy', 'party']),
+  "profile": zod.object({
+  "bodyType": zod.union([zod.literal('Hourglass'),zod.literal('Pear'),zod.literal('Square'),zod.literal('Apple'),zod.literal('Inverted triangle'),zod.literal('Petite'),zod.literal('Curvy'),zod.literal('Other'),zod.literal(null)]).nullable(),
+  "skinTone": zod.union([zod.literal('Fair'),zod.literal('Light'),zod.literal('Medium'),zod.literal('Olive'),zod.literal('Tan'),zod.literal('Deep'),zod.literal(null)]).nullable(),
+  "undertone": zod.union([zod.literal('warm'),zod.literal('cool'),zod.literal('neutral'),zod.literal(null)]).nullable(),
+  "faceShape": zod.union([zod.literal('Oval'),zod.literal('Round'),zod.literal('Square'),zod.literal('Heart'),zod.literal('Long'),zod.literal(null)]).nullable()
+}),
+  "outfits": zod.array(zod.object({
+  "id": zod.string().min(1).max(personalizeOutfitsBodyOutfitsItemIdMax),
+  "image": zod.string().max(personalizeOutfitsBodyOutfitsItemImageMax).describe('JPEG data URL prepared from this uploaded wardrobe outfit'),
+  "occasions": zod.array(zod.enum(['traditional', 'casual', 'classy', 'party'])).max(personalizeOutfitsBodyOutfitsItemOccasionsMax)
+})).min(1).max(personalizeOutfitsBodyOutfitsMax)
+})
+
+export const personalizeOutfitsResponseOutfitsItemIdMax = 100;
+
+export const personalizeOutfitsResponseOutfitsItemScoreMin = 0;
+export const personalizeOutfitsResponseOutfitsItemScoreMax = 100;
+
+export const personalizeOutfitsResponseOutfitsItemReasonMax = 160;
+
+export const personalizeOutfitsResponseOutfitsMax = 8;
+
+
+
+export const PersonalizeOutfitsResponse = zod.object({
+  "outfits": zod.array(zod.object({
+  "id": zod.string().min(1).max(personalizeOutfitsResponseOutfitsItemIdMax),
+  "score": zod.int().min(personalizeOutfitsResponseOutfitsItemScoreMin).max(personalizeOutfitsResponseOutfitsItemScoreMax),
+  "reason": zod.string().min(1).max(personalizeOutfitsResponseOutfitsItemReasonMax)
+})).min(1).max(personalizeOutfitsResponseOutfitsMax)
+})
+
+
+/**
  * @summary Suggest a face shape from a temporary front-facing selfie
  */
 export const analyzeFaceShapeBodyImageMax = 4200000;

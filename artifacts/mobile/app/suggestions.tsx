@@ -1,5 +1,5 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
@@ -20,22 +20,33 @@ export default function Suggestions() {
   const router = useRouter();
   const { bottom } = useInsets();
   const { width } = useWindowDimensions();
-  const { occasion, wardrobe, matchesFor, picksFor, addPick, dropPick, profile } = useStyle();
+  const { ready, occasion, wardrobe, matchesFor, picksFor, addPick, dropPick, profile, stylingFor, ensureStyling } = useStyle();
   const occ: Occasion = occasion ?? 'classy';
   const matches = matchesFor(occ);
   const picks = picksFor(occ);
+  const styling = stylingFor(occ);
+  const ratings = new Map(styling?.outfits.map((rating) => [rating.id, rating]) ?? []);
+  const loading = !styling || styling.status === 'loading';
   const pickIds = new Set(picks.map((p) => p.id));
-  const available = matches.filter((m) => !pickIds.has(m.id));
+  const available = matches.filter((m) => !pickIds.has(m.id))
+    .sort((a, b) => (ratings.get(b.id)?.score ?? 0) - (ratings.get(a.id)?.score ?? 0));
   const title = occ[0].toUpperCase() + occ.slice(1);
   const W = Math.min(width, 600);
   const small = (W - 48 - 12) / 2;
   const detail = [profile.bodyType, profile.skinTone].filter((x) => x && x !== "I'm not sure").join(' · ');
+
+  useEffect(() => {
+    if (ready && matches.length) void ensureStyling(occ);
+  }, [ready, occ, matches.length, ensureStyling]);
 
   const Tile = ({ o, picked, w }: { o: Outfit; picked: boolean; w: number }) => (
     <View style={{ width: w }}>
       <View style={[styles.frame, { backgroundColor: c.card, borderColor: picked ? c.accent : 'transparent' }]}>
         <Image source={{ uri: o.uri }} style={{ width: '100%', aspectRatio: 3 / 4 }} contentFit="cover" transition={250} />
       </View>
+      <Text testID={'reason-' + o.id} style={[styles.reason, { color: c.mutedForeground }]}>
+        {ratings.get(o.id)?.reason ?? (loading ? 'Finding your personal match…' : 'Personalized styling unavailable.')}
+      </Text>
       <Press label={(picked ? 'Drop' : 'Add') + ' this outfit'} testID={(picked ? 'drop-' : 'add-') + o.id}
         onPress={() => (picked ? dropPick(occ, o.id) : addPick(occ, o.id))}
         style={[styles.act, picked ? { borderColor: c.primary, borderWidth: 1 } : { backgroundColor: c.primary }]}>
@@ -64,6 +75,15 @@ export default function Suggestions() {
             cta="Add an outfit" onPress={() => router.push('/wardrobe')} secondary={{ label: 'Change occasion', onPress: () => router.back() }} />
         ) : (
           <>
+            {loading ? <View accessibilityLiveRegion="polite" style={styles.stylingStatus}>
+              <ActivityIndicator size="small" color={c.accent} />
+              <Text style={[styles.reason, { color: c.mutedForeground, marginTop: 0 }]}>Styling your wardrobe for you…</Text>
+            </View> : styling?.status === 'error' ? <View accessibilityLiveRegion="polite" style={{ marginTop: 20 }}>
+              <Text style={[styles.reason, { color: c.mutedForeground }]}>{styling.error}</Text>
+              <Press label="Retry personal styling" testID="retry-personal-styling" onPress={() => { void ensureStyling(occ, true); }} style={{ paddingVertical: 10, alignSelf: 'flex-start' }}>
+                <Text style={[styles.link, { color: c.primary }]}>Retry</Text>
+              </Press>
+            </View> : null}
             <FadeIn delay={150} style={styles.secHead}>
               <Text style={[styles.sec, { color: c.primary }]}>Selected</Text>
               <Text style={[styles.cnt, { color: c.mutedForeground }]}>{picks.length + ' of ' + matches.length}</Text>
@@ -71,7 +91,7 @@ export default function Suggestions() {
             <GoldRule width={'100%'} />
             {picks.length === 0 ? (
               <View style={[styles.inlineEmpty, { borderColor: c.border }]}>
-                <Text style={[styles.ieT, { color: c.mutedForeground }]}>Nothing selected. Add a look from below.</Text>
+                <Text style={[styles.ieT, { color: c.mutedForeground }]}>{loading ? 'Your personal edit is being prepared…' : 'Nothing selected. Add a look from below.'}</Text>
               </View>
             ) : (
               <View style={{ marginTop: 20, gap: 24 }}>
@@ -137,6 +157,8 @@ const styles = StyleSheet.create({
   frame: { overflow: 'hidden', borderRadius: 2, borderWidth: 1 },
   act: { marginTop: 10, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 2 },
   actT: { fontFamily: fonts.sansMedium, fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' },
+  reason: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 18, marginTop: 10 },
+  stylingStatus: { marginTop: 22, flexDirection: 'row', alignItems: 'center', gap: 10 },
   inlineEmpty: { marginTop: 16, padding: 22, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center' },
   ieT: { fontFamily: fonts.serifItalic, fontSize: 18, textAlign: 'center' },
   empty: { marginTop: 32, borderWidth: 1, borderStyle: 'dashed', padding: 28, alignItems: 'center', gap: 10 },

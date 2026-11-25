@@ -1,8 +1,10 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useClassifyOutfit } from '@workspace/api-client-react';
+import { useClassifyOutfit, type PersonalOutfitRating } from '@workspace/api-client-react';
 import { outfitImageDataUrl } from '@/lib/photos';
 import type { FaceShape } from '@/constants/face-shapes';
+import { personalizeWardrobe } from '@/lib/personal-styling';
+import { selectedWardrobeIds, stylingKey } from '@/lib/styling-rules';
 
 export type Occasion = 'traditional' | 'casual' | 'classy' | 'party';
 export const OCCASIONS: Occasion[] = ['traditional', 'casual', 'classy', 'party'];
@@ -26,6 +28,12 @@ export interface Outfit {
   analysisError?: string;
 }
 type Picks = Partial<Record<Occasion, string[]>>;
+type StyledEdit = {
+  key: string;
+  status: 'loading' | 'ready' | 'error';
+  outfits: PersonalOutfitRating[];
+  error?: string;
+};
 
 interface Ctx {
   ready: boolean;
@@ -42,6 +50,8 @@ interface Ctx {
   picksFor: (o: Occasion) => Outfit[];
   addPick: (o: Occasion, id: string) => void;
   dropPick: (o: Occasion, id: string) => void;
+  stylingFor: (o: Occasion) => StyledEdit | undefined;
+  ensureStyling: (o: Occasion, force?: boolean) => Promise<void>;
 }
 
 const KEY = 'elan.state.v1';
@@ -54,6 +64,9 @@ export function StyleProvider({ children }: { children: React.ReactNode }) {
   const [wardrobe, setWardrobe] = useState<Outfit[]>([]);
   const [occasion, setOccasionS] = useState<Occasion | null>(null);
   const [picks, setPicks] = useState<Picks>({});
+  const [edits, setEdits] = useState<Partial<Record<Occasion, StyledEdit>>>({});
+  const editCache = useRef<Partial<Record<Occasion, StyledEdit>>>({});
+  const stylingRequests = useRef(new Map<Occasion, { key: string; controller: AbortController; promise: Promise<void> }>());
   const { mutateAsync: classify } = useClassifyOutfit();
 
   useEffect(() => {
@@ -114,14 +127,58 @@ export function StyleProvider({ children }: { children: React.ReactNode }) {
     [wardrobe],
   );
 
+  useEffect(() => () => {
+    for (const request of stylingRequests.current.values()) request.controller.abort();
+  }, []);
+
+  const writeEdit = useCallback((o: Occasion, edit: StyledEdit) => {
+    editCache.current[o] = edit;
+    setEdits((previous) => ({ ...previous, [o]: edit }));
+  }, []);
+
+  const ensureStyling = useCallback(async (o: Occasion, force = false) => {
+    if (!ready) return;
+    const own = matchesFor(o);
+    if (!own.length) return;
+    const key = stylingKey(o, profile, own);
+    const cached = editCache.current[o];
+    if (!force && cached?.key === key && cached.status === 'ready') return;
+    const previous = stylingRequests.current.get(o);
+    if (!force && previous?.key === key) return previous.promise;
+    previous?.controller.abort();
+    const controller = new AbortController();
+    writeEdit(o, { key, status: 'loading', outfits: [] });
+    const promise = (async () => {
+      try {
+        const outfits = await personalizeWardrobe(o, profile, own, controller.signal);
+        if (!controller.signal.aborted) writeEdit(o, { key, status: 'ready', outfits });
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          const data = error && typeof error === 'object' && 'data' in error ? error.data : null;
+          const message = data && typeof data === 'object' && 'error' in data && typeof data.error === 'string' ? data.error :
+            'Personal styling is unavailable. Retry, or choose looks from your wardrobe below.';
+          writeEdit(o, { key, status: 'error', outfits: [], error: message });
+        }
+      } finally {
+        if (stylingRequests.current.get(o)?.controller === controller) stylingRequests.current.delete(o);
+      }
+    })();
+    stylingRequests.current.set(o, { key, controller, promise });
+    return promise;
+  }, [ready, matchesFor, profile, writeEdit]);
+
+  const stylingFor = useCallback((o: Occasion) => {
+    const cached = edits[o];
+    return cached?.key === stylingKey(o, profile, matchesFor(o)) ? cached : undefined;
+  }, [edits, profile, matchesFor]);
+
   const pickIds = useCallback(
     (o: Occasion) => {
       const m = matchesFor(o);
-      const ids = new Set(m.map((x) => x.id));
-      const stored = picks[o];
-      return stored ? stored.filter((id) => ids.has(id)) : m.slice(0, 3).map((x) => x.id);
+      const edit = stylingFor(o);
+      return selectedWardrobeIds(picks[o], edit?.status === 'ready' ? edit.outfits : [], m.map((x) => x.id));
     },
-    [picks, matchesFor],
+    [picks, matchesFor, stylingFor],
   );
 
   const picksFor = useCallback(
@@ -148,8 +205,8 @@ export function StyleProvider({ children }: { children: React.ReactNode }) {
         return n;
       });
     },
-    occasion, setOccasion: setOccasionS, matchesFor, picksFor, addPick, dropPick,
-  }), [ready, profile, wardrobe, occasion, matchesFor, picksFor, addPick, dropPick, analyzeOutfit, changeOutfitTag]);
+    occasion, setOccasion: setOccasionS, matchesFor, picksFor, addPick, dropPick, stylingFor, ensureStyling,
+  }), [ready, profile, wardrobe, occasion, matchesFor, picksFor, addPick, dropPick, analyzeOutfit, changeOutfitTag, stylingFor, ensureStyling]);
 
   return <C.Provider value={value}>{children}</C.Provider>;
 }

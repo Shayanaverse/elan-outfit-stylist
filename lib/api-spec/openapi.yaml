@@ -11,6 +11,30 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /openai/outfits/personalize:
+    post:
+      operationId: personalizeOutfits
+      summary: Rank only supplied wardrobe outfits using the saved styling profile
+      tags: [outfits]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonalStylingInput"
+      responses:
+        "200":
+          description: One personalized explanation and suitability score per supplied outfit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonalStylingResult"
+        "400":
+          description: Invalid wardrobe photos or occasion tags
+        "429":
+          description: Too many styling requests
+        "502":
+          description: Personal styling unavailable
   /openai/face-shape/analyze:
     post:
       operationId: analyzeFaceShape
@@ -104,6 +128,79 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    StylingProfile:
+      type: object
+      required: [bodyType, skinTone, undertone, faceShape]
+      properties:
+        bodyType:
+          type: [string, "null"]
+          enum: [Hourglass, Pear, Square, Apple, Inverted triangle, Petite, Curvy, Other, null]
+        skinTone:
+          type: [string, "null"]
+          enum: [Fair, Light, Medium, Olive, Tan, Deep, null]
+        undertone:
+          type: [string, "null"]
+          enum: [warm, cool, neutral, null]
+        faceShape:
+          type: [string, "null"]
+          enum: [Oval, Round, Square, Heart, Long, null]
+    PersonalStylingInput:
+      type: object
+      required: [occasion, profile, outfits]
+      properties:
+        occasion:
+          type: string
+          enum: [traditional, casual, classy, party]
+        profile:
+          $ref: "#/components/schemas/StylingProfile"
+        outfits:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: object
+            required: [id, image, occasions]
+            properties:
+              id:
+                type: string
+                minLength: 1
+                maxLength: 100
+              image:
+                type: string
+                maxLength: 1000000
+                description: JPEG data URL prepared from this uploaded wardrobe outfit
+              occasions:
+                type: array
+                maxItems: 4
+                items:
+                  type: string
+                  enum: [traditional, casual, classy, party]
+    PersonalOutfitRating:
+      type: object
+      required: [id, score, reason]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 160
+    PersonalStylingResult:
+      type: object
+      required: [outfits]
+      properties:
+        outfits:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            $ref: "#/components/schemas/PersonalOutfitRating"
     FaceShapeImageInput:
       type: object
       required: [image]

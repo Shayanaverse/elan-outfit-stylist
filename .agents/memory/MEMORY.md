@@ -4,3 +4,4 @@
 - [Selfie privacy](selfie-privacy.md) — Complexion and face-shape selfies are analysis-only; delete temporary copies, never save photos to the wardrobe or profile.
 - [Live API generation](live-generation.md) — Keep imported client modules available during regeneration to avoid breaking Metro’s live module graph.
 - [Preview service health](preview-service-health.md) — A stale listener can answer requests while duplicate managed servers fail; verify workflow readiness, not only HTTP.
+- [Personalized wardrobe](personalized-wardrobe.md) — Suggest only uploaded occasion-tagged clothes using saved traits; preserve explicit Add/Drop choices over AI defaults.
