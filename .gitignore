@@ -53,3 +53,106 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Private environment files and credentials, at any depth.
+# Never commit real values, even in an example environment file.
+.env
+.env.*
+*.env
+*.env.*
+.npmrc
+.netrc
+.pypirc
+credentials.json
+credentials.*.json
+*service-account*.json
+*service_account*.json
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+.aws/
+.ssh/
+.gnupg/
+.azure/
+.kube/
+
+# Local browser/tool state can contain sessions, cached secrets, and private data.
+/.config/
+/.auth/
+/playwright/.auth/
+storage-state*.json
+storageState*.json
+
+# Original chat attachments and user-uploaded images are private.
+# Keep intentional application artwork in artifacts/mobile/assets/images/.
+/attached_assets/
+/uploads/
+/user_uploads/
+/user-images/
+/selfies/
+/wardrobe/
+/data/
+/artifacts/*/uploads/
+/artifacts/*/user_uploads/
+/artifacts/*/user-images/
+/artifacts/*/selfies/
+/artifacts/*/wardrobe/
+/artifacts/*/data/
+
+# Logs, browser/network captures, and memory dumps may contain personal data.
+logs/
+*.log
+*.log.*
+*.har
+*.dmp
+*.heapsnapshot
+*.heapprofile
+*.cpuprofile
+/screenshots/
+/artifacts/*/screenshots/
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+.playwright-mcp/
+
+# Private data exports and database backups.
+/backups/
+/database-backups/
+/exports/
+/artifacts/*/backups/
+/artifacts/*/exports/
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Regenerable builds, generated captures, and temporary editor files.
+/generated-artifacts/
+/artifacts/*/static-build/
+/artifacts/*/web-build/
+build/
+temp/
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+__pycache__/
+.pytest_cache/
+
+# Ignore rules do not remove files already tracked or erase old Git history.
+# Review the staged files before publishing; never use force-add for private data.
