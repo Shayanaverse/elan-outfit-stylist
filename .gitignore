@@ -113,7 +113,12 @@ logs/
 *.heapsnapshot
 *.heapprofile
 *.cpuprofile
-/screenshots/
+# Only these reviewed, sample-only README captures are intentionally public.
+/screenshots/*
+!/screenshots/welcome.png
+!/screenshots/about-you.png
+!/screenshots/outfits.png
+!/screenshots/dark-mode.png
 /artifacts/*/screenshots/
 test-results/
 playwright-report/

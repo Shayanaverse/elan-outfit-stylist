@@ -30,4 +30,27 @@ This is a prototype. There are no user accounts, the AI can misread photos or de
 
 ## Screenshots
 
-(Add screenshots here.)
+Real screenshots of the running app, cropped to the phone screen. All profile answers are fictional, and the wardrobe uses garment-only sample photos—no selfies or photos of people.
+
+The welcome photograph is masked **only in its screenshot**, for privacy. The app itself is unchanged.
+
+<table>
+  <tr>
+    <th>Welcome</th>
+    <th>About you</th>
+  </tr>
+  <tr>
+    <td><img src="screenshots/welcome.png" alt="Élan welcome screen with its editorial photograph masked for privacy" width="240" /></td>
+    <td><img src="screenshots/about-you.png" alt="About you screen using fictional example answers and no personal photos" width="240" /></td>
+  </tr>
+  <tr>
+    <th>Complete outfit suggestions</th>
+    <th>Dark mode</th>
+  </tr>
+  <tr>
+    <td><img src="screenshots/outfits.png" alt="Complete outfit cards pairing sample T-shirt and jeans photos side by side" width="240" /></td>
+    <td><img src="screenshots/dark-mode.png" alt="Complete outfit suggestions in the forest-green dark theme" width="240" /></td>
+  </tr>
+</table>
+
+Garment-only samples: [white T-shirt](https://images.pexels.com/photos/11671964/pexels-photo-11671964.jpeg?auto=compress&w=700) and [hanging jeans](https://images.pexels.com/photos/1082528/pexels-photo-1082528.jpeg?auto=compress&w=700), used under the [Pexels license](https://www.pexels.com/license/). The two jeans samples are cropped from the garment-only original.
